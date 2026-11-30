@@ -43,6 +43,6 @@ describe('Crew Schooling', () => {
     plain.version = 30;
     delete plain.schooling;
     const s = fromPlain(plain);
-    expect(s.schooling).toEqual({ ranks: {}, lesson: null, started: 0, finished: 0 });
+    expect(s.schooling).toEqual({ ranks: {}, lesson: null, lesson2: null, started: 0, finished: 0 });
   });
 });
