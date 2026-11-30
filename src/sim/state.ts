@@ -6,6 +6,7 @@ import type { CropId } from '../data/crops';
 import type { TrackId } from '../data/schooling';
 import type { SkinId, SkinSlot } from '../data/skins';
 import type { ThemeId } from '../data/weekly';
+import type { WingId } from '../data/wings';
 import type { DailyKind } from '../data/dailyTasks';
 import type { RungId } from '../data/progression';
 import Decimal from 'break_infinity.js';
@@ -13,7 +14,7 @@ import { NEW_GAME_DAY_TIME } from '../data/dayCycle';
 import { ACRES, STANDS, BOT_ORDER, FOREMAN, JOB_ORDER, START, type BotId, type JobId, type ProblemKind, type Slot, type SpeciesId } from '../data/economy';
 
 /** Bump when the save shape changes, and add a migration in save.ts. */
-export const SAVE_VERSION = 33;
+export const SAVE_VERSION = 34;
 
 /** One flyway's mastery challenges (see data/mastery.ts). */
 export interface FlywayMastery {
@@ -248,6 +249,8 @@ export interface GameState {
   };
   /** The weekly challenge (real week, Monday 00:00 UTC). */
   weekly: WeeklyState;
+  /** Lodge wings (after the Grand Lodge): built for good, kept through every season. */
+  wings: Partial<Record<WingId, number>>;
   /** Skins won from the weekly challenge, and the one worn in each spot. */
   cosmetics: { owned: SkinId[]; equipped: Partial<Record<SkinSlot, SkinId>> };
   /** Crew Schooling: permanent ranks per crew role, and the lesson in session (real time). */
@@ -460,6 +463,7 @@ export function createInitialState(seed = 1337, now = 0): GameState {
     dailyBoard: { day: '', tasks: [], streak: { count: 0, lastDay: '', best: 0 } },
     weekly: emptyWeekly(),
     cosmetics: { owned: [], equipped: {} },
+    wings: {},
     groundPlots: { timber: [emptyPlot(), emptyPlot()], field: [emptyPlot(), emptyPlot()], bay: [emptyPlot(), emptyPlot()] },
     decoyBags: { marsh: 0, field: 0, timber: 0, bay: 0 },
     bots: createBotStates(),

@@ -1,3 +1,4 @@
+import { wingFx } from './wings';
 import { skinFx } from './cosmetics';
 import { dayFx } from './days';
 import { masteryMultiplier } from './mastery';
@@ -254,7 +255,7 @@ export function extraFlockSize(state: GameState, g: GroundId = 'marsh'): number 
 /** Flocks per second right now, before the activity curve. */
 /** Flocks per second drawn to a ground (Legacy branches can lift a ground). */
 export function flockDraw(state: GameState, g: GroundId = 'marsh'): number {
-  return baseFlockDraw(state, g) * (legacyFx(state).groundFlocks[g] ?? 1) * (1 + skinFx(state).flocks);
+  return baseFlockDraw(state, g) * (legacyFx(state).groundFlocks[g] ?? 1) * (1 + skinFx(state).flocks) * wingFx(state).flocks;
 }
 
 function baseFlockDraw(state: GameState, g: GroundId): number {

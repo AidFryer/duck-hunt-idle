@@ -291,6 +291,7 @@ export class MarshScene {
       case 'streakDay':
       case 'lessonDone':
       case 'weeklyNew':
+      case 'wingBuilt':
       case 'weeklyTier':
       case 'weeklyPrize':
       case 'planEarned':

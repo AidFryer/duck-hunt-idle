@@ -1,3 +1,4 @@
+import { wingFx } from './wings';
 import Decimal from 'break_infinity.js';
 import { SCHOOLING, TRACKS, TRACK_ORDER, type TrackId } from '../data/schooling';
 import type { JobId } from '../data/economy';
@@ -16,8 +17,10 @@ export function lessonPrice(rank: number): Price {
 }
 
 /** Real milliseconds the next lesson for a track takes. */
-export function lessonMs(rank: number): number {
-  return (SCHOOLING.minutes[Math.min(rank, SCHOOLING.minutes.length - 1)] ?? 480) * 60_000;
+export function lessonMs(rank: number, state?: GameState): number {
+  const base = (SCHOOLING.minutes[Math.min(rank, SCHOOLING.minutes.length - 1)] ?? 480) * 60_000;
+  // The Kennel House's schoolroom makes lessons shorter.
+  return Math.round(base * (state ? wingFx(state).lessons : 1));
 }
 
 export function canStartLesson(state: GameState, t: TrackId): boolean {
@@ -35,7 +38,7 @@ export function startLesson(state: GameState, t: TrackId, now: number, events?: 
   const p = lessonPrice(rank);
   state.currencies.coins = state.currencies.coins.sub(p.coins);
   state.currencies.feathers = state.currencies.feathers.sub(p.feathers);
-  state.schooling.lesson = { track: t, startedAt: now, endsAt: now + lessonMs(rank) };
+  state.schooling.lesson = { track: t, startedAt: now, endsAt: now + lessonMs(rank, state) };
   state.schooling.started += 1;
   events?.push({ type: 'lessonStarted', track: t });
   return true;

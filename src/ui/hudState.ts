@@ -11,6 +11,8 @@ import { SCHOOLING, TRACK_ORDER, type TrackId } from '../data/schooling';
 import { DAILY_KINDS } from '../data/dailyTasks';
 import { nextStreakDay, taskProgress, taskReward } from '../sim/dailyBoard';
 import { tierReward, weekEnd, weeklyReady } from '../sim/weekly';
+import { canBuildWing, wingLevel, wingPrice, wingsOpen } from '../sim/wings';
+import { WING, WING_ORDER, type WingId } from '../data/wings';
 import type { ThemeId } from '../data/weekly';
 import type { SkinId, SkinSlot } from '../data/skins';
 import { canStartLesson, lessonMs, lessonPrice, trackRank } from '../sim/schooling';
@@ -303,6 +305,8 @@ export interface HudSnapshot {
     endsAt: number;
     lastResult: { theme: ThemeId; rank: number; players: number } | null;
   };
+  /** Lodge wings (after the Grand Lodge; kept through every season). */
+  wings: { open: boolean; list: { id: WingId; level: number; max: number; price: Price; affordable: boolean }[] };
   /** Skins you own and the one worn in each spot. */
   skins: { owned: SkinId[]; equipped: Partial<Record<SkinSlot, SkinId>> };
   /** Crew Schooling: each role's permanent rank, the next lesson, and the one in session. */
@@ -807,6 +811,13 @@ export function snapshot(state: GameState): HudSnapshot {
       endsAt: state.weekly.key ? weekEnd(state.weekly.key) : 0,
       lastResult: state.weekly.lastResult ? { theme: state.weekly.lastResult.theme, rank: state.weekly.lastResult.rank, players: state.weekly.lastResult.players } : null,
     },
+    wings: {
+      open: wingsOpen(state),
+      list: WING_ORDER.map((id) => {
+        const level = wingLevel(state, id);
+        return { id, level, max: WING.maxLevel, price: wingPrice(level), affordable: canBuildWing(state, id) };
+      }),
+    },
     skins: { owned: [...state.cosmetics.owned], equipped: { ...state.cosmetics.equipped } },
     schooling: {
       tracks: TRACK_ORDER.map((id) => {
@@ -815,7 +826,7 @@ export function snapshot(state: GameState): HudSnapshot {
           id,
           rank,
           max: SCHOOLING.maxRank,
-          next: rank >= SCHOOLING.maxRank ? null : { minutes: lessonMs(rank) / 60_000, price: lessonPrice(rank), affordable: canStartLesson(state, id) },
+          next: rank >= SCHOOLING.maxRank ? null : { minutes: lessonMs(rank, state) / 60_000, price: lessonPrice(rank), affordable: canStartLesson(state, id) },
         };
       }),
       lesson: state.schooling.lesson ? { ...state.schooling.lesson } : null,

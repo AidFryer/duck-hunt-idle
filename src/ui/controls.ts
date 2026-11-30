@@ -1,3 +1,4 @@
+import type { WingId } from '../data/wings';
 import type { SkinId, SkinSlot } from '../data/skins';
 import type { BreedId } from '../data/crew';
 import type { CarvingId } from '../data/carvings';
@@ -57,6 +58,8 @@ export interface GameControls {
   claimTask(i: number): boolean;
   /** Claim the weekly challenge's next tier (Bronze, Silver, Gold). */
   claimWeekly(): boolean;
+  /** Build a lodge wing up a level. */
+  buildWing(id: WingId): boolean;
   /** Wear a skin you own, or take off whatever is in a spot. */
   wearSkin(id: SkinId): boolean;
   takeOffSkin(slot: SkinSlot): boolean;

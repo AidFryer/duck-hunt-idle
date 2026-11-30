@@ -1,3 +1,4 @@
+import { wingFx } from './wings';
 import { skinFx } from './cosmetics';
 import Decimal from 'break_infinity.js';
 import { OFFLINE, UPGRADE_EFFECTS, UPGRADES, type UpgradeId } from '../data/upgrades';
@@ -31,10 +32,10 @@ export function botSpeedMultiplier(s: GameState): number {
 }
 
 export function coinMultiplier(s: GameState): number {
-  return (1 + UPGRADE_EFFECTS.lodgeRoomsCoins * level(s, 'lodgeRooms')) * (1 + skinFx(s).coins);
+  return (1 + UPGRADE_EFFECTS.lodgeRoomsCoins * level(s, 'lodgeRooms')) * (1 + skinFx(s).coins) * wingFx(s).coins;
 }
 
 export function offlineCapSeconds(s: GameState): number {
   const perks = (s.legacy.perks.longNights ? 2 : 0) + (s.legacy.perks.longerNights ? 4 : 0);
-  return (OFFLINE.baseHours + UPGRADE_EFFECTS.cotHours * level(s, 'cot') + perks) * 3600;
+  return (OFFLINE.baseHours + UPGRADE_EFFECTS.cotHours * level(s, 'cot') + perks + wingFx(s).offlineHours) * 3600;
 }

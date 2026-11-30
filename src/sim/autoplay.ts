@@ -1,3 +1,5 @@
+import { buildWing, wingLevel, wingPrice, wingsOpen } from './wings';
+import { WING, WING_ORDER } from '../data/wings';
 /**
  * A scripted "attentive player" used by the balance test. It taps like a
  * person (a limited number of actions per second), fixes stuck bots,
@@ -168,6 +170,10 @@ function options(s: GameState): Option[] {
   for (const id of CARVING_ORDER) {
     if (carvingStatus(s, id) !== 'ready') continue;
     opts.push({ price: { coins: new Decimal(CARVINGS[id].coins), feathers: new Decimal(CARVINGS[id].feathers) }, buy: () => buyCarving(s, id, []) });
+  }
+  // Lodge wings, once the Grand Lodge stands.
+  if (wingsOpen(s)) {
+    for (const w of WING_ORDER) if (wingLevel(s, w) < WING.maxLevel) opts.push({ price: wingPrice(wingLevel(s, w)), buy: () => buildWing(s, w) });
   }
   // Crew Schooling: keep a lesson going (real time ≈ sim time here), lowest rank first.
   const now = s.elapsed * 1000;

@@ -27,6 +27,8 @@ import { BUILD_STAMP, installState } from './app/pwa';
 import { cloudRestore, cloudSave, cloudSaveReady, failureText, joinGame, leaderboard, newSecret, onlineEnabled, onlineReady, probeOnline, OnlineFailure, renamePlayer, reportProgress, restoreCode, weekResult, weekResultReady, type Progress } from './app/online';
 import { applyWeekResult, checkWeek, claimWeeklyTier } from './sim/weekly';
 import { takeOffSkin, wearSkin } from './sim/cosmetics';
+import { buildWing } from './sim/wings';
+import { WINGS } from './data/wings';
 import { THEMES, TIER_NAMES } from './data/weekly';
 import { SKINS } from './data/skins';
 import { speciesFound } from './sim/progression';
@@ -535,6 +537,14 @@ function onEvent(e: SimEvent, at: Point | null): void {
       );
       audio.play('levelUp');
       break;
+    case 'wingBuilt':
+      feedback.toast(
+        e.level === 1 ? `The ${WINGS[e.wing].name} is built! ${WINGS[e.wing].effect}, and it stays through every season.` : `${WINGS[e.wing].name}, level ${e.level}. It keeps for good.`,
+        'celebrate',
+        4500,
+      );
+      audio.play('levelUp');
+      break;
     case 'weeklyNew':
       feedback.toast(`A new week: ${THEMES[e.theme].name}. ${THEMES[e.theme].counts} See the board for your targets.`, 'good', 5000);
       break;
@@ -752,6 +762,12 @@ const controls: GameControls = {
   },
   claimTask(i) {
     const ok = claimTask(state, i, runner.sink);
+    hud.set(snapshot(state));
+    if (ok) save();
+    return ok;
+  },
+  buildWing(id) {
+    const ok = buildWing(state, id, runner.sink);
     hud.set(snapshot(state));
     if (ok) save();
     return ok;

@@ -6,7 +6,7 @@ import type { HudSnapshot } from '../hudState';
 import { HuntPanel } from './HuntPanel';
 import { JumpChips } from './Kit';
 import { LodgePanel } from './Lodge';
-import { GuestBoard, LodgeRooms } from './LodgeLife';
+import { GuestBoard, LodgeRooms, LodgeWings } from './LodgeLife';
 import type { Notation } from '../../util/format';
 import type { GroundId } from '../../data/economy';
 
@@ -26,12 +26,13 @@ export function MarshTab({ hud, controls, devTools, tutorial, notation, ground =
     <div class="tab-body">
       {tutorial}
       {!tutorial && hud.lodge.level >= 2 && (
-        <JumpChips prefix="lodge" items={[{ key: 'card', label: 'Lodge' }, { key: 'guests', label: 'Guests' }, { key: 'rooms', label: 'Rooms' }]} />
+        <JumpChips prefix="lodge" items={[{ key: 'card', label: 'Lodge' }, { key: 'guests', label: 'Guests' }, { key: 'rooms', label: 'Rooms' }, ...(hud.lodge.level >= 4 ? [{ key: 'wings', label: 'Wings' }] : [])]} />
       )}
       {!tutorial && <div id="lodge-card" class="jump-target"><LodgePanel hud={hud} controls={controls} notation={notation} /></div>}
       <HuntPanel hud={hud} ground={ground} />
       {hud.lodge.level >= 2 && <GuestBoard hud={hud} controls={controls} notation={notation} />}
       {hud.lodge.level >= 2 && <LodgeRooms hud={hud} controls={controls} notation={notation} />}
+      <LodgeWings hud={hud} controls={controls} notation={notation} />
 
 
       {devTools && (

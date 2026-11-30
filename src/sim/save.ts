@@ -275,6 +275,8 @@ const MIGRATIONS: Record<number, (s: Json) => Json> = {
   31: (s) => ({ ...s, dailyBoard: s.dailyBoard ?? { day: '', tasks: [], streak: { count: 0, lastDay: '', best: 0 } }, version: 32 }),
   // v33: the weekly challenge, and skins to win and wear.
   32: (s) => ({ ...s, weekly: s.weekly ?? emptyWeekly(), cosmetics: s.cosmetics ?? { owned: [], equipped: {} }, version: 33 }),
+  // v34: lodge wings after the Grand Lodge.
+  33: (s) => ({ ...s, wings: s.wings ?? {}, version: 34 }),
 };
 
 const DECIMAL_PATHS: [keyof GameState, string][] = [

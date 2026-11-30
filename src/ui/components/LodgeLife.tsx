@@ -6,6 +6,7 @@ import type { IconName } from '../tabs';
 import { pulse } from './BotsTab';
 import { BuyButton, Finished, Pips, Row, RowNote, SectionHead } from './Kit';
 import { Icon } from './Icon';
+import { WING, WINGS } from '../../data/wings';
 
 const ROOM_ICON: Partial<Record<UpgradeId, IconName>> = {
   lodgeRooms: 'bed', coffee: 'mug', cot: 'moon', boatHouse: 'boat', lanterns: 'lamp', guestDock: 'drop',
@@ -105,6 +106,60 @@ export function LodgeRooms({ hud, controls, notation }: { hud: HudSnapshot; cont
           </li>
         ))}
       </ul>
+      <Finished count={done.length}><li class="finished__grid"><ul class="card-grid">{done.map(card)}</ul></li></Finished>
+    </section>
+  );
+}
+
+/** Lodge wings: built onto the Grand Lodge for good (a closed season keeps them). */
+export function LodgeWings({ hud, controls, notation }: { hud: HudSnapshot; controls: GameControls; notation: Notation }) {
+  const w = hud.wings;
+  if (!w.open) {
+    if (hud.lodge.level < WING.fromLodge - 1) return null;
+    return (
+      <section id="lodge-wings" class="lodge-section jump-target" aria-label="Lodge wings">
+        <SectionHead icon="lodge" tone="wood" title="Wings" note="Four big wings for the Grand Lodge. Once built they stay through every season." />
+        <ul class="card-grid">
+          {w.list.map((x) => (
+            <li class="mini-card is-locked">
+              <div class="mini-card__head">
+                <span class="mini-card__icon"><Icon name="lock" size={15} /></span>
+                <div><strong>{WINGS[x.id].name}</strong></div>
+              </div>
+              <span class="mini-card__effect">Comes with the Grand Lodge</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
+  }
+  const ready = w.list.filter((x) => x.level < x.max);
+  const done = w.list.filter((x) => x.level >= x.max);
+  const card = (x: (typeof w.list)[number]) => {
+    const d = WINGS[x.id];
+    const maxed = x.level >= x.max;
+    return (
+      <li class={`mini-card ${x.level > 0 ? 'is-built' : ''} ${maxed ? 'is-maxed' : ''}`} title={d.blurb}>
+        <div class="mini-card__head">
+          <span class="mini-card__icon"><Icon name={d.icon} size={18} /></span>
+          <div>
+            <strong>{d.name}</strong>
+            {x.level > 0 ? <Pips level={x.level} max={x.max} /> : <span class="mini-card__status is-need">Not built</span>}
+          </div>
+        </div>
+        <span class="mini-card__effect">{d.effect}</span>
+        {maxed ? (
+          <span class="mini-card__status">Finished</span>
+        ) : (
+          <BuyButton price={x.price} notation={notation} affordable={x.affordable} label={`${x.level > 0 ? 'Add to' : 'Build'} the ${d.name}`} onBuy={() => controls.buildWing(x.id)} />
+        )}
+      </li>
+    );
+  };
+  return (
+    <section id="lodge-wings" class="lodge-section jump-target" aria-label="Lodge wings">
+      <SectionHead icon="lodge" tone="wood" title="Wings" note="Built for good: a closed season never takes them away." />
+      <ul class="card-grid">{ready.map(card)}</ul>
       <Finished count={done.length}><li class="finished__grid"><ul class="card-grid">{done.map(card)}</ul></li></Finished>
     </section>
   );
