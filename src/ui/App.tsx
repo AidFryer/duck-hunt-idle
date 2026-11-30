@@ -13,6 +13,7 @@ import { type Store, useStore } from './store';
 import { TAB_FEATURE, TABS, type TabId } from './tabs';
 import { LockedTab } from './components/LockedTab';
 import { TabHelp } from './components/TabHelp';
+import { DailyBoard } from './components/DailyBoard';
 import { BotsTab } from './components/BotsTab';
 import { Icon } from './components/Icon';
 import { MarshTab } from './components/MarshTab';
@@ -57,6 +58,7 @@ export function App({ hud: hudStore, prefs: prefsStore, controls, onPrefs, onSce
   const [guide, setGuide] = useState(false);
   const [trophies, setTrophies] = useState(false);
   const [board, setBoard] = useState(false);
+  const [daily, setDaily] = useState(false);
   const [dayInfo, setDayInfo] = useState(false);
   /** The ? in the sheet header: this tab's help, closed again on every tab switch. */
   const [help, setHelp] = useState(false);
@@ -102,6 +104,12 @@ export function App({ hud: hudStore, prefs: prefsStore, controls, onPrefs, onSce
             <button class="rail-btn" onClick={() => setGuide(true)} aria-label={`Field Guide: ${hud.speciesFound} of ${hud.guide.length} birds found`} title="Field Guide">
               <Icon name="book" size={20} />
               <span class="bump" key={`g${hud.speciesFound}`}>{hud.speciesFound}/{hud.guide.length}</span>
+            </button>
+          )}
+          {hud.daily.tasks.length > 0 && (
+            <button class={`rail-btn rail-btn--daily ${hud.daily.tasks.some((t) => t.done && !t.claimed) ? 'is-ready' : ''}`} onClick={() => setDaily(true)} aria-label={`Daily Hunt Board: ${hud.daily.tasks.filter((t) => t.claimed).length} of ${hud.daily.tasks.length} done`} title="Daily Hunt Board">
+              <Icon name="sun" size={17} />
+              <span>{hud.daily.tasks.filter((t) => t.claimed).length}/{hud.daily.tasks.length}</span>
             </button>
           )}
           {hud.patches > 0 && (
@@ -247,6 +255,17 @@ export function App({ hud: hudStore, prefs: prefsStore, controls, onPrefs, onSce
               <button class="icon-btn icon-btn--dark" onClick={() => setGuide(false)} aria-label="Close the Field Guide">✕</button>
             </header>
             <FieldGuide hud={hud} notation={n} />
+          </div>
+        </div>
+      )}
+      {daily && (
+        <div class="drawer-backdrop" onClick={(e) => e.target === e.currentTarget && setDaily(false)}>
+          <div class="drawer guide-drawer" role="dialog" aria-label="Daily Hunt Board" aria-modal="true">
+            <header class="drawer__head">
+              <h3>Today's board</h3>
+              <button class="icon-btn icon-btn--dark" onClick={() => setDaily(false)} aria-label="Close the Daily Hunt Board">✕</button>
+            </header>
+            <DailyBoard hud={hud} controls={controls} notation={n} />
           </div>
         </div>
       )}

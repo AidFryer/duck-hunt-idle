@@ -37,7 +37,9 @@ import { MarshScene } from './render/MarshScene';
 import { claimGuest } from './sim/guests';
 import { CARVINGS } from './data/carvings';
 import { levelPlot, plantCrop } from './sim/crops';
-import { claimDailyBonus, localDayKey } from './sim/daily';
+import { localDayKey } from './sim/daily';
+import { claimTask, refreshBoard, taskProgress } from './sim/dailyBoard';
+import { DAILY_KINDS } from './data/dailyTasks';
 import { finishLesson, startLesson } from './sim/schooling';
 import { SCHOOLING, TRACKS } from './data/schooling';
 import type { TapTarget } from './render/MarshScene';
@@ -482,6 +484,19 @@ function onEvent(e: SimEvent, at: Point | null): void {
     case 'dailyBonus':
       pushMoment({ kind: 'daily', coins: e.coins, feathers: e.feathers });
       break;
+    case 'dailyTaskClaimed':
+      audio.play?.('coin');
+      break;
+    case 'streakDay':
+      feedback.toast(
+        e.day === 7
+          ? `Seven days in a row! +${formatNumber(e.coins, n)} coins, +${formatNumber(e.feathers, n)} feathers${e.hurried ? ', and an hour off your lesson' : ''}.`
+          : `Board done: day ${e.day} of your streak. +${formatNumber(e.coins, n)} coins, +${formatNumber(e.feathers, n)} feathers.`,
+        'celebrate',
+        5000,
+      );
+      audio.play('levelUp');
+      break;
     case 'lessonDone':
       feedback.toast(`Crew Schooling: ${TRACKS[e.track].name} reached rank ${e.rank}. ${TRACKS[e.track].who} +${Math.round(SCHOOLING.perRank * e.rank * 100)}% faster, for good.`, 'celebrate', 5000);
       audio.play('levelUp');
@@ -553,12 +568,23 @@ window.addEventListener('keydown', (e) => {
   controls.act(job, prefs.get().ground);
 });
 
-/** First Light: a small gift on the first visit of each calendar day. */
-function checkDailyBonus(): void {
+/** The Daily Hunt Board: a fresh board each calendar day; say when a task is ready to claim. */
+const boardToasted = new Set<string>();
+function checkBoard(): void {
   if (catchingUp) return;
-  claimDailyBonus(state, localDayKey(), runner.sink);
+  if (refreshBoard(state, localDayKey())) {
+    hud.set(snapshot(state));
+    save();
+  }
+  state.dailyBoard.tasks.forEach((t, i) => {
+    const key = `${state.dailyBoard.day}:${i}`;
+    if (!t.claimed && !boardToasted.has(key) && taskProgress(state, t) >= t.target) {
+      boardToasted.add(key);
+      feedback.toast(`Daily task done: ${DAILY_KINDS[t.kind].text(formatNumber(t.target, prefs.get().notation))}. Claim it on the board.`, 'good', 4000);
+    }
+  });
 }
-setInterval(checkDailyBonus, 60_000);
+setInterval(checkBoard, 3_000);
 
 /** Crew Schooling runs on real time: finish a lesson as soon as it's done. */
 function checkLesson(): void {
@@ -650,6 +676,12 @@ const controls: GameControls = {
   buyDecoys(g) {
     const ok = buyDecoyBag(state, g, runner.sink);
     hud.set(snapshot(state));
+    return ok;
+  },
+  claimTask(i) {
+    const ok = claimTask(state, i, runner.sink);
+    hud.set(snapshot(state));
+    if (ok) save();
     return ok;
   },
   startLesson(t) {
@@ -958,7 +990,7 @@ async function startScene(host: HTMLElement): Promise<void> {
     else feedback.toast(`Welcome back to the marsh. Day ${state.clock.day}.`);
   }
   // After any offline catch-up has started, so the gift lands on top.
-  setTimeout(checkDailyBonus, 1500);
+  setTimeout(checkBoard, 1500);
   setTimeout(checkLesson, 1200);
   // Shown once, even if the page reloads right after the fresh start.
   const NOTICE = 'duck-hunt-idle.freshStartNotice';

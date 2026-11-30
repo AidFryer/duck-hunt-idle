@@ -271,6 +271,8 @@ const MIGRATIONS: Record<number, (s: Json) => Json> = {
   },
   // v31: Crew Schooling (permanent ranks from real-time lessons) replaces drills.
   30: (s) => ({ ...s, schooling: s.schooling ?? { ranks: {}, lesson: null, started: 0, finished: 0 }, version: 31 }),
+  // v32: the Daily Hunt Board and its streak (replaces the First Light gift).
+  31: (s) => ({ ...s, dailyBoard: s.dailyBoard ?? { day: '', tasks: [], streak: { count: 0, lastDay: '', best: 0 } }, version: 32 }),
 };
 
 const DECIMAL_PATHS: [keyof GameState, string][] = [

@@ -4,13 +4,14 @@ import type { BreedId } from '../data/crew';
 import type { CarvingId } from '../data/carvings';
 import type { CropId } from '../data/crops';
 import type { TrackId } from '../data/schooling';
+import type { DailyKind } from '../data/dailyTasks';
 import type { RungId } from '../data/progression';
 import Decimal from 'break_infinity.js';
 import { NEW_GAME_DAY_TIME } from '../data/dayCycle';
 import { ACRES, STANDS, BOT_ORDER, FOREMAN, JOB_ORDER, START, type BotId, type JobId, type ProblemKind, type Slot, type SpeciesId } from '../data/economy';
 
 /** Bump when the save shape changes, and add a migration in save.ts. */
-export const SAVE_VERSION = 31;
+export const SAVE_VERSION = 32;
 
 /** One flyway's mastery challenges (see data/mastery.ts). */
 export interface FlywayMastery {
@@ -214,6 +215,12 @@ export interface GameState {
   /** Bags of decoys bought for each spread. */
   decoyBags: { marsh: number; field: number; timber: number; bay: number };
   /** Food plots on the far bank (how many are usable depends on the lodge). */
+  /** The Daily Hunt Board (real-world day) and your streak of finished boards. */
+  dailyBoard: {
+    day: string;
+    tasks: DailyTask[];
+    streak: { count: number; lastDay: string; best: number };
+  };
   /** Crew Schooling: permanent ranks per crew role, and the lesson in session (real time). */
   schooling: {
     ranks: Partial<Record<TrackId, number>>;
@@ -338,6 +345,15 @@ export interface GameState {
   };
 }
 
+/** One task on the Daily Hunt Board: a count to reach since the board was made. */
+export interface DailyTask {
+  kind: DailyKind;
+  target: number;
+  /** The counter's value when the board was made. */
+  base: number;
+  claimed: boolean;
+}
+
 /** One food plot: its crop, how far grown (0–1) and its level (0 = never planted). */
 export interface PlotState {
   crop: CropId | null;
@@ -412,6 +428,7 @@ export function createInitialState(seed = 1337, now = 0): GameState {
     volley: { unlocked: false, charge: 0, fired: 0, birdsRate: 0, coinsRate: 0, feathersRate: 0 },
     plots: [0, 1, 2, 3].map(() => ({ crop: null, growth: 0, level: 0 })),
     schooling: { ranks: {}, lesson: null, started: 0, finished: 0 },
+    dailyBoard: { day: '', tasks: [], streak: { count: 0, lastDay: '', best: 0 } },
     groundPlots: { timber: [emptyPlot(), emptyPlot()], field: [emptyPlot(), emptyPlot()], bay: [emptyPlot(), emptyPlot()] },
     decoyBags: { marsh: 0, field: 0, timber: 0, bay: 0 },
     bots: createBotStates(),

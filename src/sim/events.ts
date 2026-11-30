@@ -60,6 +60,8 @@ export type SimEvent =
   | { type: 'lodgeBuilt'; level: number }
   | { type: 'decoysBought'; ground: GroundId; decoys: number }
   | { type: 'lessonStarted'; track: TrackId }
+  | { type: 'dailyTaskClaimed'; coins: number; feathers: number }
+  | { type: 'streakDay'; day: number; coins: number; feathers: number; hurried: boolean }
   | { type: 'lessonDone'; track: TrackId; rank: number }
   | { type: 'cropPlanted'; plot: number; crop: CropId; ground?: OtherGround }
   | { type: 'planEarned'; bot: BotId }

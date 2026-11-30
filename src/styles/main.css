@@ -5296,3 +5296,14 @@ img { object-fit: contain; max-width: 100%; }
 .plot-label { margin: 0 2px; font-size: 13px; color: var(--ui-textSoft); }
 .plot-label strong { color: var(--ui-text); }
 .plot-label__hint { display: block; font-size: 12px; margin-top: 1px; }
+
+/* ---- Daily Hunt Board ---------------------------------------------------- */
+.rail-btn--daily.is-ready { background: rgba(201, 160, 78, 0.95); color: #2d2520; box-shadow: 0 0 0 2px rgba(246, 208, 126, 0.6), 0 1px 3px rgba(40, 26, 14, 0.25); }
+.daily-board { display: grid; gap: 10px; }
+.streak { list-style: none; margin: 0; padding: 8px 10px; display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; border-radius: 14px; background: var(--c-cream); box-shadow: 0 1px 3px rgba(40, 26, 14, 0.12); }
+.streak__day { display: grid; place-items: center; aspect-ratio: 1; border-radius: 50%; background: rgba(107, 74, 47, 0.1); font-size: 12px; font-weight: 800; color: var(--ui-textSoft); }
+.streak__day.is-done { background: var(--c-sageDark, #5d7448); color: #fff; }
+.streak__day.is-today { box-shadow: 0 0 0 2px #c9a04e; color: var(--ui-text); }
+.streak__day.is-big { background: rgba(201, 160, 78, 0.25); color: #8a6a2a; }
+.streak__day.is-big.is-done { background: #c9a04e; color: #fff; }
+.daily-board .up-row__text > strong { white-space: normal; }

@@ -8,6 +8,8 @@ import {
   type BotId, type HuntStage, type JobId, type ProblemKind,
 } from '../data/economy';
 import { SCHOOLING, TRACK_ORDER, type TrackId } from '../data/schooling';
+import { DAILY_KINDS } from '../data/dailyTasks';
+import { nextStreakDay, taskProgress, taskReward } from '../sim/dailyBoard';
 import { canStartLesson, lessonMs, lessonPrice, trackRank } from '../sim/schooling';
 import { CREW_TITLE, crewOf, RHYTHM, WORKSHOP_ORDER, type CrewId } from '../data/economy';
 import { rhythmSnag, rhythmTarget, type RhythmSnag } from '../sim/rhythm';
@@ -274,6 +276,15 @@ export interface HudSnapshot {
     skills: { id: TrainingId; status: TrainingStatus; affordable: boolean }[];
     /** Bonus lines for what the crew has learned. */
     effects: string[];
+  };
+  /** The Daily Hunt Board: today's three tasks, what each pays, and the streak. */
+  daily: {
+    tasks: { text: string; progress: number; target: number; done: boolean; claimed: boolean }[];
+    reward: { coins: number; feathers: number };
+    streak: number;
+    /** The streak day finishing today's board would count as (1–7). */
+    nextDay: number;
+    doneToday: boolean;
   };
   /** Crew Schooling: each role's permanent rank, the next lesson, and the one in session. */
   schooling: {
@@ -756,6 +767,16 @@ export function snapshot(state: GameState): HudSnapshot {
     unlocks: Object.fromEntries(FEATURE_ORDER.map((f) => [f, state.unlocks[f] !== undefined])) as Record<FeatureId, boolean>,
     featureProgress: Object.fromEntries(FEATURE_ORDER.map((f) => [f, FEATURES[f].progress(state)])) as Record<FeatureId, [number, number]>,
     training: trainingSnap(state),
+    daily: {
+      tasks: state.dailyBoard.tasks.map((t) => {
+        const progress = taskProgress(state, t);
+        return { text: DAILY_KINDS[t.kind].text(t.target.toLocaleString('en-US')), progress, target: t.target, done: progress >= t.target, claimed: t.claimed };
+      }),
+      reward: taskReward(state),
+      streak: state.dailyBoard.streak.count,
+      nextDay: nextStreakDay(state),
+      doneToday: state.dailyBoard.streak.lastDay === state.dailyBoard.day && state.dailyBoard.day !== '',
+    },
     schooling: {
       tracks: TRACK_ORDER.map((id) => {
         const rank = trackRank(state, id);
