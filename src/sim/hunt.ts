@@ -58,13 +58,23 @@ export function fieldOpen(state: GameState): boolean {
   return state.unlocks.field !== undefined || state.lodge >= 4;
 }
 
+/** Night Shift keeps flocks coming at this share of the morning rush after dark. */
+const NIGHT_SHIFT_FLOOR = 0.3;
+/** Sharp-Eyed Crew: the crew leaves a golden flock to you for this many seconds first. */
+const SHARP_EYED_WAIT = 8;
+
+/** May the crew take this flock? Golden ones are yours, unless the Sharp-Eyed Crew steps in. */
+function crewMayTake(state: GameState, f: FlockState): boolean {
+  return !f.golden || (!!state.legacy.perks.sharpEyed && f.age >= SHARP_EYED_WAIT);
+}
+
 /** Can a bot do this job? Bots never touch golden flocks. */
 export function botCanDo(state: GameState, job: ActionJob): boolean {
   if (!canDo(state, job)) return false;
   const js = JOB_STEP[job as JobId];
   if (!js || (js.step !== 'call' && js.step !== 'shoot')) return true;
   const h = ground(state, js.g);
-  return (js.step === 'call' ? h.incoming : h.committed).some((f) => !f.golden);
+  return (js.step === 'call' ? h.incoming : h.committed).some((f) => crewMayTake(state, f));
 }
 
 /** Coins a golden flock pays when you shoot it yourself. */
@@ -75,10 +85,10 @@ export function goldenBonus(state: GameState): number {
 }
 
 /** Which flock an action takes: the tapped one, else the oldest (bots skip golden ones). */
-function pickIndex(list: FlockState[], targetId: number | undefined, source: ActionSource | 'keeper'): number {
+function pickIndex(state: GameState, list: FlockState[], targetId: number | undefined, source: ActionSource | 'keeper'): number {
   if (targetId !== undefined) return Math.max(0, list.findIndex((f) => f.id === targetId));
   if (source === 'manual') return 0;
-  return Math.max(0, list.findIndex((f) => !f.golden));
+  return Math.max(0, list.findIndex((f) => crewMayTake(state, f)));
 }
 
 /** Tag events from the field so the right scene animates them. */
@@ -155,7 +165,7 @@ function doActionInner(state: GameState, job: ActionJob, source: ActionSource | 
       break;
     }
     case 'call': {
-      const idx = pickIndex(h.incoming, targetId, source);
+      const idx = pickIndex(state, h.incoming, targetId, source);
       const flock = h.incoming.splice(idx, 1)[0]!;
       flock.age = 0;
       h.committed.push(flock);
@@ -164,7 +174,7 @@ function doActionInner(state: GameState, job: ActionJob, source: ActionSource | 
       break;
     }
     case 'shoot': {
-      const idx = pickIndex(h.committed, targetId, source);
+      const idx = pickIndex(state, h.committed, targetId, source);
       const flock = h.committed.splice(idx, 1)[0]!;
       if (flock.golden && source === 'manual') {
         const coins = goldenBonus(state);
@@ -175,6 +185,15 @@ function doActionInner(state: GameState, job: ActionJob, source: ActionSource | 
         state.stats.goldenShot += 1;
         guestGolden(state);
         events.push({ type: 'goldenShot', coins, feathers: GOLDEN.feathers, ...tag(g) });
+      } else if (flock.golden && state.legacy.perks.sharpEyed) {
+        // The Sharp-Eyed Crew took it: half the bonus, and it isn't one of yours.
+        const coins = Math.round(goldenBonus(state) / 2);
+        const feathers = Math.round(GOLDEN.feathers / 2);
+        state.currencies.coins = state.currencies.coins.add(coins);
+        state.currencies.feathers = state.currencies.feathers.add(feathers);
+        state.stats.lifetimeCoins = state.stats.lifetimeCoins.add(coins);
+        state.season.coins = state.season.coins.add(coins);
+        events.push({ type: 'goldenShot', coins, feathers, byCrew: true, ...tag(g) });
       }
       const room = GROUND_PARAMS[g].maxDowned - h.downed.length;
       const downed = Math.max(0, Math.min(room, Math.max(1, Math.ceil(flock.size * shotFraction(state, g)))));
@@ -364,7 +383,9 @@ function stepGround(state: GameState, g: GroundId, dt: number, activity: number,
 
   // Flock arrivals: an exponential countdown scaled by draw × activity.
   // Lantern posts keep a few marsh flocks coming after dark.
-  const lit = field ? activity : Math.max(activity, UPGRADE_EFFECTS.lanternsNight * (state.upgrades.lanterns ?? 0));
+  const lanterns = field ? 0 : UPGRADE_EFFECTS.lanternsNight * (state.upgrades.lanterns ?? 0);
+  // Night Shift: lanterns on every ground keep birds coming after dark.
+  const lit = Math.max(activity, lanterns, state.legacy.perks.nightShift ? NIGHT_SHIFT_FLOOR : 0);
   const cap = maxIncoming(state, g);
   h.flockCountdown -= dt * flockDraw(state, g) * lit;
   // Never let a big batch of scouting queue up more arrivals than can matter.

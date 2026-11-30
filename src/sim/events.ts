@@ -36,7 +36,7 @@ export type SimEvent =
   | { type: 'stageChanged'; stage: StageId }
   | { type: 'volley'; birds: number; coins: number; feathers: number }
   | { type: 'carvingBought'; carving: CarvingId }
-  | { type: 'goldenShot'; coins: number; feathers: number; ground?: OtherGround }
+  | { type: 'goldenShot'; coins: number; feathers: number; byCrew?: boolean; ground?: OtherGround }
   | { type: 'flockPassed'; size: number; ground?: OtherGround }
   | { type: 'flockLeft'; flockId: number; ground?: OtherGround }
   | { type: 'flockCalled'; flockId: number; source: ActionSource; ground?: OtherGround }

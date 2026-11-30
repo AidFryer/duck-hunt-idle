@@ -14,7 +14,7 @@ import { NEW_GAME_DAY_TIME } from '../data/dayCycle';
 import { ACRES, STANDS, BOT_ORDER, FOREMAN, JOB_ORDER, START, type BotId, type JobId, type ProblemKind, type Slot, type SpeciesId } from '../data/economy';
 
 /** Bump when the save shape changes, and add a migration in save.ts. */
-export const SAVE_VERSION = 34;
+export const SAVE_VERSION = 35;
 
 /** One flyway's mastery challenges (see data/mastery.ts). */
 export interface FlywayMastery {
@@ -122,6 +122,12 @@ export interface JobMetrics {
  * The complete game state. Plain data plus break_infinity Decimals for
  * currencies; save.ts converts Decimals to strings for storage.
  */
+export interface Lesson {
+  track: TrackId;
+  startedAt: number;
+  endsAt: number;
+}
+
 export interface WeeklyState {
   /** ISO week, 'IYYY-IW' (empty before the first one). */
   key: string;
@@ -256,7 +262,9 @@ export interface GameState {
   /** Crew Schooling: permanent ranks per crew role, and the lesson in session (real time). */
   schooling: {
     ranks: Partial<Record<TrackId, number>>;
-    lesson: { track: TrackId; startedAt: number; endsAt: number } | null;
+    lesson: Lesson | null;
+    /** The Second Classroom's lesson (a Legacy perk). */
+    lesson2: Lesson | null;
     started: number;
     finished: number;
   };
@@ -323,6 +331,8 @@ export interface GameState {
     earned: number;
     /** Perk ranks owned (1 for a one-time perk). */
     perks: Partial<Record<PerkId, number>>;
+    /** Stars handed back when perks left the tree (shown once, then cleared). */
+    refunded?: number;
     /** Flyways hunted (each opens its Legacy branch). */
     flyways: Partial<Record<FlywayId, true>>;
     /** Season number the free refund was last used in (-1 = never). */
@@ -459,7 +469,7 @@ export function createInitialState(seed = 1337, now = 0): GameState {
     dog: { level: 1, swim: 0 },
     volley: { unlocked: false, charge: 0, fired: 0, birdsRate: 0, coinsRate: 0, feathersRate: 0 },
     plots: [0, 1, 2, 3].map(() => ({ crop: null, growth: 0, level: 0 })),
-    schooling: { ranks: {}, lesson: null, started: 0, finished: 0 },
+    schooling: { ranks: {}, lesson: null, lesson2: null, started: 0, finished: 0 },
     dailyBoard: { day: '', tasks: [], streak: { count: 0, lastDay: '', best: 0 } },
     weekly: emptyWeekly(),
     cosmetics: { owned: [], equipped: {} },

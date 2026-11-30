@@ -15,7 +15,7 @@ import { canBuildWing, wingLevel, wingPrice, wingsOpen } from '../sim/wings';
 import { WING, WING_ORDER, type WingId } from '../data/wings';
 import type { ThemeId } from '../data/weekly';
 import type { SkinId, SkinSlot } from '../data/skins';
-import { canStartLesson, lessonMs, lessonPrice, trackRank } from '../sim/schooling';
+import { canStartLesson, classroomFree, lessonMs, lessonPrice, lessonsInClass, trackRank } from '../sim/schooling';
 import { CREW_TITLE, crewOf, RHYTHM, WORKSHOP_ORDER, type CrewId } from '../data/economy';
 import { rhythmSnag, rhythmTarget, type RhythmSnag } from '../sim/rhythm';
 import { currentGoal } from '../data/goals';
@@ -313,6 +313,11 @@ export interface HudSnapshot {
   schooling: {
     tracks: { id: TrackId; rank: number; max: number; next: { minutes: number; price: Price; affordable: boolean } | null }[];
     lesson: { track: TrackId; endsAt: number; startedAt: number } | null;
+    /** Every lesson in session (two with the Second Classroom). */
+    lessons: { track: TrackId; endsAt: number; startedAt: number }[];
+    /** A classroom is free for a new lesson. */
+    free: boolean;
+    rooms: number;
   };
   dog: {
     level: number;
@@ -830,6 +835,9 @@ export function snapshot(state: GameState): HudSnapshot {
         };
       }),
       lesson: state.schooling.lesson ? { ...state.schooling.lesson } : null,
+      lessons: lessonsInClass(state).map((l) => ({ ...l })),
+      free: classroomFree(state),
+      rooms: state.legacy.perks.secondClassroom ? 2 : 1,
     },
     dog: {
       level: state.dog.level,

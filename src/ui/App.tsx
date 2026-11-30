@@ -85,7 +85,7 @@ export function App({ hud: hudStore, prefs: prefsStore, controls, onPrefs, onSce
   const activeFeature = TAB_FEATURE[tab];
   const activeOpen = isOpen(tab);
   const botsAlert = BOT_ORDER.some((id) => hud.bots[id].revealed && hud.bots[id].affordable);
-  const trainingAlert = !hud.schooling.lesson && hud.schooling.tracks.some((t) => t.next?.affordable);
+  const trainingAlert = hud.schooling.free && hud.schooling.tracks.some((t) => t.next?.affordable);
   const upgradesAlert = hud.acreAffordable || hud.upgrades.some((u) => u.revealed && u.affordable);
   const n = prefs.notation;
   const ground = hud.grounds.find((g) => g.id === prefs.ground)?.open ? prefs.ground : 'marsh';

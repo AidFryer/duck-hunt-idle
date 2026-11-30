@@ -4,7 +4,7 @@ import { SCHOOLING, TRACKS, TRACK_ORDER, type TrackId } from '../data/schooling'
 import type { JobId } from '../data/economy';
 import type { Price } from './economy';
 import type { EventSink } from './events';
-import type { GameState } from './state';
+import type { GameState, Lesson } from './state';
 
 export function trackRank(state: GameState, t: TrackId): number {
   return state.schooling.ranks[t] ?? 0;
@@ -23,8 +23,21 @@ export function lessonMs(rank: number, state?: GameState): number {
   return Math.round(base * (state ? wingFx(state).lessons : 1));
 }
 
+/** Lessons in session (the Second Classroom allows two). */
+export function lessonsInClass(state: GameState): Lesson[] {
+  const sc = state.schooling;
+  return [sc.lesson, sc.lesson2].filter((l): l is Lesson => l !== null);
+}
+
+/** Is a classroom free for a new lesson? */
+export function classroomFree(state: GameState): boolean {
+  const sc = state.schooling;
+  return !sc.lesson || (!!state.legacy.perks.secondClassroom && !sc.lesson2);
+}
+
 export function canStartLesson(state: GameState, t: TrackId): boolean {
-  if (state.lodge < 2 || state.schooling.lesson) return false;
+  if (state.lodge < 2 || !classroomFree(state)) return false;
+  if (lessonsInClass(state).some((l) => l.track === t)) return false;
   const rank = trackRank(state, t);
   if (rank >= SCHOOLING.maxRank) return false;
   const p = lessonPrice(rank);
@@ -38,7 +51,9 @@ export function startLesson(state: GameState, t: TrackId, now: number, events?: 
   const p = lessonPrice(rank);
   state.currencies.coins = state.currencies.coins.sub(p.coins);
   state.currencies.feathers = state.currencies.feathers.sub(p.feathers);
-  state.schooling.lesson = { track: t, startedAt: now, endsAt: now + lessonMs(rank, state) };
+  const lesson = { track: t, startedAt: now, endsAt: now + lessonMs(rank, state) };
+  if (!state.schooling.lesson) state.schooling.lesson = lesson;
+  else state.schooling.lesson2 = lesson;
   state.schooling.started += 1;
   events?.push({ type: 'lessonStarted', track: t });
   return true;
@@ -46,19 +61,30 @@ export function startLesson(state: GameState, t: TrackId, now: number, events?: 
 
 /** Finish the lesson if its time is up. Returns the track that ranked up, or null. */
 export function finishLesson(state: GameState, now: number, events?: EventSink): TrackId | null {
-  const l = state.schooling.lesson;
-  if (!l || now < l.endsAt) return null;
-  const rank = Math.min(SCHOOLING.maxRank, trackRank(state, l.track) + 1);
-  state.schooling.ranks[l.track] = rank;
-  state.schooling.lesson = null;
-  state.schooling.finished += 1;
-  events?.push({ type: 'lessonDone', track: l.track, rank });
-  return l.track;
+  const sc = state.schooling;
+  let done: TrackId | null = null;
+  for (const slot of ['lesson', 'lesson2'] as const) {
+    const l = sc[slot];
+    if (!l || now < l.endsAt) continue;
+    const rank = Math.min(SCHOOLING.maxRank, trackRank(state, l.track) + 1);
+    sc.ranks[l.track] = rank;
+    sc[slot] = null;
+    sc.finished += 1;
+    events?.push({ type: 'lessonDone', track: l.track, rank });
+    done = l.track;
+  }
+  // Keep the first classroom filled first.
+  if (!sc.lesson && sc.lesson2) {
+    sc.lesson = sc.lesson2;
+    sc.lesson2 = null;
+  }
+  return done;
 }
 
 /** Take time off the lesson in session (a gift). */
 export function hurryLesson(state: GameState, ms: number): boolean {
-  const l = state.schooling.lesson;
+  // The one that finishes soonest.
+  const l = lessonsInClass(state).sort((a, b) => a.endsAt - b.endsAt)[0];
   if (!l) return false;
   l.endsAt = Math.max(l.startedAt, l.endsAt - ms);
   return true;

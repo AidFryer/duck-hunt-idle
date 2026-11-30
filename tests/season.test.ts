@@ -7,8 +7,7 @@ import { canRespec, perkCost, perkMaxRank, respecPerks } from '../src/sim/presti
 import { PRESTIGE } from '../src/data/legacy';
 import Decimal from 'break_infinity.js';
 import { describe, expect, it } from 'vitest';
-import { BOTS } from '../src/data/economy';
-import { buyBot, birdValue, botPrice, botPriceMult } from '../src/sim/economy';
+import { buyBot, birdValue } from '../src/sim/economy';
 import type { SimEvent } from '../src/sim/events';
 import { buyPerk, closeSeason, coinsForNextStar, nextFlyway, starMultiplier, starsFor } from '../src/sim/prestige';
 import { fromPlain, serialize, deserialize } from '../src/sim/save';
@@ -17,7 +16,6 @@ import { advance } from '../src/sim/tick';
 import { workflowEval } from '../src/sim/workflow';
 import { buyTraining, trainDog } from '../src/sim/training';
 import { jobRate } from '../src/sim/jobs';
-import { offlineCapSeconds } from '../src/sim/upgrades';
 import { opened } from './helpers';
 
 function rich(seed = 3): GameState {
@@ -127,11 +125,9 @@ describe('prestige', () => {
     s.legacy.stars = 10;
     expect(buyPerk(s, 'keenEyes')).toBe(false); // needs Early Riser
     expect(buyPerk(s, 'earlyRiser')).toBe(true);
-    expect(buyPerk(s, 'unionRates')).toBe(true);
-    expect(buyPerk(s, 'longNights')).toBe(true);
-    expect(botPriceMult(s, 'foreman')).toBe(0.5);
-    expect(botPrice('foreman', 0, 1, botPriceMult(s, 'foreman')).coins.toNumber()).toBe(Math.ceil(BOTS.foreman.costCoins / 2));
-    expect(offlineCapSeconds(s)).toBe(10 * 3600);
+    expect(buyPerk(s, 'sharpEyed')).toBe(true);
+    expect(buyPerk(s, 'nightShift')).toBe(true);
+    expect(s.legacy.stars).toBe(10 - 1 - 2 - 1);
     s.season.coins = new Decimal(PRESTIGE.divisor);
     closeSeason(s, 'central');
     expect(s.bots.caller.owned).toBe(2);
@@ -156,7 +152,7 @@ describe('save v5', () => {
     s.training.tOrder = true;
     s.dog.level = 4;
     s.season.coins = new Decimal('2.5e7');
-    s.legacy = { stars: 2, earned: 5, perks: { headStart: 1, oldMoney: 3 }, flyways: { mississippi: true, central: true }, respecSeason: -1 };
+    s.legacy = { stars: 2, earned: 5, perks: { earlyRiser: 1, oldMoney: 3 }, flyways: { mississippi: true, central: true }, respecSeason: -1 };
     const b = deserialize(serialize(s));
     expect(b.season.coins.toNumber()).toBe(2.5e7);
     expect(b.legacy).toEqual(s.legacy);
@@ -176,7 +172,7 @@ describe('Legacy tree: ranks, flyway branches and the free refund', () => {
   it('ranked perks cost more each rank and stop at the top', () => {
     const s = createInitialState(5);
     s.legacy.stars = 1000;
-    s.legacy.perks = { headStart: 1, nestEgg: 1 };
+    s.legacy.perks = { nightShift: 1, birdersLuck: 1, seedBank: 1 };
     const before = birdValue(s, 'mallard').coins;
     expect(buyPerk(s, 'oldMoney')).toBe(true);
     expect(buyPerk(s, 'oldMoney')).toBe(true);
@@ -199,13 +195,13 @@ describe('Legacy tree: ranks, flyway branches and the free refund', () => {
   it('refunds every star once per season', () => {
     const s = createInitialState(5);
     s.legacy.stars = 20;
-    buyPerk(s, 'headStart');
+    buyPerk(s, 'earlyRiser');
     buyPerk(s, 'cypressCalls');
     expect(s.legacy.stars).toBe(17);
     expect(respecPerks(s)).toBe(3);
     expect(s.legacy.stars).toBe(20);
     expect(s.legacy.perks).toEqual({});
-    buyPerk(s, 'headStart');
+    buyPerk(s, 'earlyRiser');
     expect(canRespec(s)).toBe(false);
     s.season.number += 1;
     expect(canRespec(s)).toBe(true);
@@ -217,9 +213,9 @@ describe('Legacy tree: ranks, flyway branches and the free refund', () => {
     plain.v = 21;
     plain.s.version = 21;
     plain.s.flyway = 'pacific';
-    plain.s.legacy = { stars: 3, earned: 9, perks: { headStart: true, keenEyes: true } };
+    plain.s.legacy = { stars: 3, earned: 9, perks: { earlyRiser: true, keenEyes: true } };
     const b = deserialize(JSON.stringify(plain));
-    expect(b.legacy.perks).toEqual({ headStart: 1, keenEyes: 1 });
+    expect(b.legacy.perks).toEqual({ earlyRiser: 1, keenEyes: 1 });
     expect(b.legacy.flyways).toEqual({ mississippi: true, central: true, pacific: true });
     expect(b.legacy.respecSeason).toBe(-1);
   });

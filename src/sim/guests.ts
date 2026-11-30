@@ -14,8 +14,8 @@ export function refreshGuests(state: GameState, events?: EventSink): void {
   const day = state.clock.day;
   g.board = g.board.filter((r) => r.claimed === false && (r.progress >= r.target || r.expires >= day));
   // The very first time, the board fills up; after that, one new guest a day.
-  let room = g.nextId === 1 ? GUESTS.slots : 1;
-  while (g.board.length < GUESTS.slots && room-- > 0) {
+  let room = g.nextId === 1 ? guestSlots(state) : 1;
+  while (g.board.length < guestSlots(state) && room-- > 0) {
     const r = makeRequest(state);
     if (!r) break;
     g.board.push(r);
@@ -54,13 +54,14 @@ function makeRequest(state: GameState): GuestRequest | null {
     }
     if (!r || taken.has(r.kind + (r.species ?? ''))) continue;
     const weight = r.kind === 'golden' ? 1.4 : r.kind === 'species' ? 1.2 : 1;
+    const friends = state.legacy.perks.oldFriends ? 1.5 : 1;
     return {
       ...r,
       id: g.nextId++,
       who: pick(state, GUEST_NAMES),
       progress: 0,
-      coins: Math.round(Math.max(150 * state.lodge ** 2, state.volley.coinsRate * GUESTS.paySeconds * weight)),
-      feathers: Math.round(Math.max(15 * state.lodge ** 2, state.volley.feathersRate * GUESTS.paySeconds * weight)),
+      coins: Math.round(Math.max(150 * state.lodge ** 2, state.volley.coinsRate * GUESTS.paySeconds * weight) * friends),
+      feathers: Math.round(Math.max(15 * state.lodge ** 2, state.volley.feathersRate * GUESTS.paySeconds * weight) * friends),
       expires: state.clock.day + GUESTS.lastsDays,
       claimed: false,
     };
@@ -121,4 +122,9 @@ export function requestText(r: GuestRequest): string {
     case 'geese': return `wants ${r.target.toLocaleString()} geese from the field`;
     case 'golden': return 'wants to see a golden flock shot';
   }
+}
+
+/** Bookings the board holds (Old Friends adds one). */
+export function guestSlots(state: GameState): number {
+  return GUESTS.slots + (state.legacy.perks.oldFriends ? 1 : 0);
 }

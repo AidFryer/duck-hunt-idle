@@ -5,7 +5,7 @@ import { FLYWAYS, type FlywayId } from '../data/flyways';
 import { PERK_ORDER, PERKS, PRESTIGE, type BranchId, type PerkId } from '../data/legacy';
 import { UPGRADE_ORDER, type UpgradeId } from '../data/upgrades';
 import type { EventSink } from './events';
-import { createAssignments, createInitialState, createJobMetrics, createJobs, type GameState } from './state';
+import { createAssignments, createInitialState, createJobMetrics, createJobs, type GameState, type PlotState } from './state';
 
 /** Flyway Stars a season's coins are worth. */
 export function starsFor(seasonCoins: Decimal): number {
@@ -180,20 +180,19 @@ export function closeSeason(state: GameState, toFlyway: FlywayId, events?: Event
   state.stands = fresh.stands;
   state.upgrades = Object.fromEntries(UPGRADE_ORDER.map((u) => [u, 0])) as Record<UpgradeId, number>;
   state.rungs = {};
-  state.plots = fresh.plots;
-  state.groundPlots = fresh.groundPlots;
+  if (hasPerk(state, 'seedBank')) {
+    // The Seed Bank: crops come back (to grow in again) with half their levels.
+    const keep = (p: PlotState): PlotState => (p.crop || p.level > 0 ? { crop: p.crop, growth: 0, level: Math.floor(p.level / 2) || (p.crop ? 1 : 0) } : p);
+    state.plots = state.plots.map(keep);
+    state.groundPlots = { timber: state.groundPlots.timber.map(keep), field: state.groundPlots.field.map(keep), bay: state.groundPlots.bay.map(keep) };
+  } else {
+    state.plots = fresh.plots;
+    state.groundPlots = fresh.groundPlots;
+  }
   state.returning = [];
   state.clock = { dayTime: fresh.clock.dayTime, day: 1 };
 
   // Start-of-season perks
-  if (hasPerk(state, 'headStart')) {
-    state.currencies.coins = state.currencies.coins.add(5_000);
-    state.currencies.feathers = state.currencies.feathers.add(500);
-  }
-  if (hasPerk(state, 'nestEgg')) {
-    state.currencies.coins = state.currencies.coins.add(100_000);
-    state.currencies.feathers = state.currencies.feathers.add(10_000);
-  }
   if (hasPerk(state, 'earlyRiser')) {
     for (const [bot, n] of [['caller', 2], ['blind', 2], ['retriever', 2]] as const) {
       state.bots[bot].owned += n;

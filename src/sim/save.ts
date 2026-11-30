@@ -1,3 +1,4 @@
+import { RETIRED_PERKS } from '../data/legacy';
 import { evaluateWorkflow } from './workflow';
 import type { WorkflowLink, WorkflowNode } from './state';
 import { LODGE_LEVELS } from '../data/progression';
@@ -277,6 +278,23 @@ const MIGRATIONS: Record<number, (s: Json) => Json> = {
   32: (s) => ({ ...s, weekly: s.weekly ?? emptyWeekly(), cosmetics: s.cosmetics ?? { owned: [], equipped: {} }, version: 33 }),
   // v34: lodge wings after the Grand Lodge.
   33: (s) => ({ ...s, wings: s.wings ?? {}, version: 34 }),
+  // v35: the Legacy trunk's plain perks make way for ones that change play: their stars come back.
+  34: (s) => {
+    const legacy = (s.legacy ?? {}) as { stars?: number; perks?: Record<string, unknown> };
+    const perks = { ...(legacy.perks ?? {}) };
+    let refund = 0;
+    for (const [id, cost] of Object.entries(RETIRED_PERKS)) {
+      if (perks[id]) refund += cost;
+      delete perks[id];
+    }
+    const schooling = (s.schooling ?? {}) as Record<string, unknown>;
+    return {
+      ...s,
+      legacy: { ...legacy, perks, stars: (legacy.stars ?? 0) + refund, refunded: refund },
+      schooling: { ...schooling, lesson2: schooling.lesson2 ?? null },
+      version: 35,
+    };
+  },
 };
 
 const DECIMAL_PATHS: [keyof GameState, string][] = [

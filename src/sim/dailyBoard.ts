@@ -6,7 +6,7 @@ import { plotsOf } from './crops';
 import { groundOpen } from './economy';
 import type { EventSink } from './events';
 import { speciesAvailable, speciesFound } from './progression';
-import { hurryLesson } from './schooling';
+import { classroomFree, hurryLesson } from './schooling';
 import type { DailyTask, GameState } from './state';
 
 /** The running count a task kind measures (tasks track the change since the day's board was made). */
@@ -50,7 +50,7 @@ function possible(s: GameState, kind: DailyKind): boolean {
     case 'newKind':
       return SPECIES_ORDER.some((id) => !(s.guide[id]?.count) && speciesAvailable(s, id) && GROUND_ORDER.some((g) => groundOpen(s, g) && speciesAt(g, id)));
     case 'plotLevels': return s.lodge >= 2;
-    case 'lesson': return s.lodge >= 2 && !s.schooling.lesson;
+    case 'lesson': return s.lodge >= 2 && classroomFree(s);
     case 'volley': return s.volley.unlocked;
     default: return true;
   }

@@ -66,10 +66,10 @@ export function botPrice(id: BotId, owned: number, count = 1, mult = 1): Price {
   };
 }
 
-/** Price multiplier for a bot type from Legacy perks. */
-export function botPriceMult(state: GameState, id: BotId): number {
+/** Price multiplier for a bot type (the Carving Shed). */
+export function botPriceMult(state: GameState, _id: BotId): number {
   const shed = 1 - UPGRADE_EFFECTS.carvingShedDiscount * (state.upgrades.carvingShed ?? 0);
-  return (id === 'foreman' && state.legacy.perks.unionRates ? 0.5 : 1) * shed;
+  return shed;
 }
 
 /** How many bots the player can afford right now (limited by both currencies). */

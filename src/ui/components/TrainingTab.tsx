@@ -78,19 +78,19 @@ function DogCard({ hud, controls, notation }: { hud: HudSnapshot; controls: Game
 function Schooling({ hud, controls, notation }: { hud: HudSnapshot; controls: GameControls; notation: Notation }) {
   const sc = hud.schooling;
   const now = Date.now();
-  const busy = sc.lesson !== null;
+  const busy = !sc.free;
   return (
     <section id="train-school" class="jump-target" aria-label="Crew Schooling">
       <SectionHead
         icon="book"
         tone="wood"
         title="Crew Schooling"
-        note="One lesson at a time, on real time, so it finishes while you're away. Every rank is +5% speed for that crew, kept through every season. (Tinker Bots handle the season's bot levels.)"
+        note={`${sc.rooms > 1 ? 'Two lessons at once (your Second Classroom)' : 'One lesson at a time'}, on real time, so it finishes while you're away. Every rank is +5% speed for that crew, kept through every season. (Tinker Bots handle the season's bot levels.)`}
       />
       <ul class="up-list">
         {sc.tracks.map((t) => {
           const d = TRACKS[t.id];
-          const inSession = sc.lesson?.track === t.id ? sc.lesson : null;
+          const inSession = sc.lessons.find((l) => l.track === t.id) ?? null;
           const pct = inSession ? Math.min(1, (now - inSession.startedAt) / Math.max(1, inSession.endsAt - inSession.startedAt)) : 0;
           return (
             <Row
@@ -102,7 +102,7 @@ function Schooling({ hud, controls, notation }: { hud: HudSnapshot; controls: Ga
               right={
                 !t.next ? <RowNote done>Top rank</RowNote>
                 : inSession ? <RowNote>In class</RowNote>
-                : busy ? <RowNote>After this lesson</RowNote>
+                : busy ? <RowNote>{sc.rooms > 1 ? 'Classrooms full' : 'After this lesson'}</RowNote>
                 : <BuyButton price={t.next.price} notation={notation} affordable={t.next.affordable} label={`Start a ${d.name} lesson`} onBuy={() => controls.startLesson(t.id)} />
               }
             />

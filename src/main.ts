@@ -505,6 +505,10 @@ function onEvent(e: SimEvent, at: Point | null): void {
       if (e.source === 'manual') buzz('tap');
       break;
     case 'goldenShot':
+      if (e.byCrew) {
+        feedback.toast(`The crew took the golden flock you missed: +${formatNumber(e.coins, n)} coins and ${e.feathers} feathers.`, 'good', 3500);
+        break;
+      }
       buzz('big');
       if (lastTapAt) feedback.float(`+${formatNumber(e.coins, n)} golden bonus!`, lastTapAt.x, lastTapAt.y - 50, 'coins');
       feedback.toast(`Golden flock! +${formatNumber(e.coins, n)} coins and ${e.feathers} feathers.`, 'celebrate', 3500);
@@ -1103,6 +1107,15 @@ async function startScene(host: HTMLElement): Promise<void> {
   }
   // After any offline catch-up has started, so the gift lands on top.
   setTimeout(checkBoard, 1500);
+  // Perks that left the Legacy tree hand their stars back (once).
+  setTimeout(() => {
+    const back = state.legacy.refunded ?? 0;
+    if (back <= 0) return;
+    delete state.legacy.refunded;
+    feedback.toast(`The Legacy tree has new perks. The old ones you owned gave back ${back} star${back > 1 ? 's' : ''} to spend.`, 'celebrate', 7000);
+    hud.set(snapshot(state));
+    save();
+  }, 2500);
   setTimeout(checkLesson, 1200);
   // Shown once, even if the page reloads right after the fresh start.
   const NOTICE = 'duck-hunt-idle.freshStartNotice';

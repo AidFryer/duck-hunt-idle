@@ -29,7 +29,7 @@ import { RUNG_ORDER, SPECIES_DRAW } from '../data/progression';
 import type { UpgradeId } from '../data/upgrades';
 import { cropsFor, type CropId } from '../data/crops';
 import { SCHOOLING, TRACK_ORDER } from '../data/schooling';
-import { finishLesson, lessonPrice, startLesson, trackRank } from './schooling';
+import { classroomFree, finishLesson, lessonPrice, lessonsInClass, startLesson, trackRank } from './schooling';
 import { cropPrice, levelPlot, openPlots, plantCrop, plotLevelPrice, plotsOf } from './crops';
 import type { SpeciesId } from '../data/species';
 
@@ -178,8 +178,9 @@ function options(s: GameState): Option[] {
   // Crew Schooling: keep a lesson going (real time ≈ sim time here), lowest rank first.
   const now = s.elapsed * 1000;
   finishLesson(s, now);
-  if (!s.schooling.lesson) {
-    const t = [...TRACK_ORDER].sort((a, b) => trackRank(s, a) - trackRank(s, b))[0]!;
+  if (classroomFree(s)) {
+    const busy = lessonsInClass(s).map((l) => l.track);
+    const t = [...TRACK_ORDER].filter((x) => !busy.includes(x)).sort((a, b) => trackRank(s, a) - trackRank(s, b))[0]!;
     if (trackRank(s, t) < SCHOOLING.maxRank) opts.push({ price: lessonPrice(trackRank(s, t)), buy: () => startLesson(s, t, now) });
   }
   return opts;

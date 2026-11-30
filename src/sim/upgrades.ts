@@ -36,6 +36,5 @@ export function coinMultiplier(s: GameState): number {
 }
 
 export function offlineCapSeconds(s: GameState): number {
-  const perks = (s.legacy.perks.longNights ? 2 : 0) + (s.legacy.perks.longerNights ? 4 : 0);
-  return (OFFLINE.baseHours + UPGRADE_EFFECTS.cotHours * level(s, 'cot') + perks + wingFx(s).offlineHours) * 3600;
+  return (OFFLINE.baseHours + UPGRADE_EFFECTS.cotHours * level(s, 'cot') + wingFx(s).offlineHours) * 3600;
 }
