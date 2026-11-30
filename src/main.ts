@@ -24,11 +24,15 @@ import { GROUND_JOBS, type GroundId } from './data/economy';
 import { buildLodge, buyRung, canBuildLodge, nextLodge } from './sim/progression';
 import { buzz, setHaptics } from './app/haptics';
 import { BUILD_STAMP, installState } from './app/pwa';
-import { cloudRestore, cloudSave, cloudSaveReady, failureText, joinGame, leaderboard, newSecret, onlineEnabled, onlineReady, probeOnline, OnlineFailure, renamePlayer, reportProgress, restoreCode, type Progress } from './app/online';
+import { cloudRestore, cloudSave, cloudSaveReady, failureText, joinGame, leaderboard, newSecret, onlineEnabled, onlineReady, probeOnline, OnlineFailure, renamePlayer, reportProgress, restoreCode, weekResult, weekResultReady, type Progress } from './app/online';
+import { applyWeekResult, checkWeek, claimWeeklyTier } from './sim/weekly';
+import { takeOffSkin, wearSkin } from './sim/cosmetics';
+import { THEMES, TIER_NAMES } from './data/weekly';
+import { SKINS } from './data/skins';
 import { speciesFound } from './sim/progression';
 import { NAME_MAX } from './data/avatars';
 import { BREEDS, DOG_NAME_MAX } from './data/crew';
-import { setDogCoat } from './render/assets/painters';
+import { setDogCoat, setDogCollar } from './render/assets/painters';
 import { clearDogPortraits } from './ui/portraits';
 import { buyCarving } from './sim/carvings';
 import { busyMarsh, fireVolley } from './sim/volley';
@@ -89,9 +93,26 @@ function freshState(): GameState {
 }
 
 /** Paint the retriever in the player's chosen breed. */
+let wornCollar: number | null = null;
 function applyBreed(): void {
   setDogCoat(BREEDS[state.profile.breed] ?? BREEDS.yellowLab);
+  wornCollar = collarColor();
+  setDogCollar(wornCollar);
   clearDogPortraits();
+}
+
+const collarColor = (): number | null => {
+  const id = state.cosmetics.equipped.collar;
+  return id ? SKINS[id].color : null;
+};
+/** Skins the scene reads itself each frame; the dog's collar needs a repaint. */
+function applySkins(): void {
+  const c = collarColor();
+  if (c === wornCollar) return;
+  wornCollar = c;
+  setDogCollar(c);
+  clearDogPortraits();
+  renderer?.setRunner(runner);
 }
 
 const loaded = loadGame();
@@ -179,6 +200,10 @@ function progressOf(s: GameState): Progress {
     playHours: s.elapsed / 3600,
     flyway: s.flyway,
     build: BUILD_STAMP,
+    weekKey: s.weekly.key,
+    weekTheme: s.weekly.theme,
+    weekScore: Math.floor(s.weekly.score),
+    border: s.cosmetics.equipped.border ?? '',
   };
 }
 
@@ -200,6 +225,19 @@ async function syncOnline(): Promise<void> {
       s.online.name = name;
     }
     await reportProgress(s.online.id, s.online.secret, progressOf(s));
+    // Last week's place on the board (asked once, after the week ends).
+    const pending = s.weekly.pendingResult;
+    if (pending && weekResultReady() !== false && s === state && s.online) {
+      try {
+        const r = await weekResult(s.online.id, s.online.secret, pending);
+        if (s === state && applyWeekResult(s, pending, r?.rank ?? 0, r?.players ?? 0, runner.sink)) {
+          hud.set(snapshot(s));
+          save();
+        }
+      } catch {
+        /* try again next time */
+      }
+    }
     // Cloud save: the latest copy of the whole save, kept with the board entry.
     if (cloudSaveReady() !== false && s === state && s.online) {
       await cloudSave(s.online.id, s.online.secret, exportSave(s));
@@ -497,6 +535,27 @@ function onEvent(e: SimEvent, at: Point | null): void {
       );
       audio.play('levelUp');
       break;
+    case 'weeklyNew':
+      feedback.toast(`A new week: ${THEMES[e.theme].name}. ${THEMES[e.theme].counts} See the board for your targets.`, 'good', 5000);
+      break;
+    case 'weeklyTier':
+      feedback.toast(
+        `${TIER_NAMES[e.tier]}! +${formatNumber(e.coins, n)} coins, +${formatNumber(e.feathers, n)} feathers${e.skin ? `, and the ${SKINS[e.skin].name} (${SKINS[e.skin].effect} while worn)` : ''}.`,
+        'celebrate',
+        5000,
+      );
+      audio.play(e.tier === 2 ? 'levelUp' : 'coin');
+      break;
+    case 'weeklyPrize':
+      feedback.toast(
+        e.skin
+          ? `Last week's ${THEMES[e.theme].name}: you placed #${e.rank} of ${e.players}! You won the ${SKINS[e.skin].name}.`
+          : `Last week's ${THEMES[e.theme].name}: you placed #${e.rank} of ${e.players}.${e.rank <= 3 ? ' Top three again!' : ' The top three win a rare skin.'}`,
+        e.skin ? 'celebrate' : 'good',
+        6000,
+      );
+      if (e.skin) audio.play('levelUp');
+      break;
     case 'lessonDone':
       feedback.toast(`Crew Schooling: ${TRACKS[e.track].name} reached rank ${e.rank}. ${TRACKS[e.track].who} +${Math.round(SCHOOLING.perRank * e.rank * 100)}% faster, for good.`, 'celebrate', 5000);
       audio.play('levelUp');
@@ -575,6 +634,19 @@ function checkBoard(): void {
   if (refreshBoard(state, localDayKey())) {
     hud.set(snapshot(state));
     save();
+  }
+  const turned = checkWeek(state, Date.now(), runner.sink);
+  if (turned) {
+    hud.set(snapshot(state));
+    save();
+  }
+  const w = state.weekly;
+  for (let t = w.claimed; t < 3; t++) {
+    const key = `${w.key}:w${t}`;
+    if (w.score >= w.targets[t]! && w.targets[t]! > 0 && !boardToasted.has(key)) {
+      boardToasted.add(key);
+      if (t === w.claimed) feedback.toast(`${THEMES[w.theme].name}: you reached ${TIER_NAMES[t]}! Claim it on the board.`, 'good', 4000);
+    }
   }
   state.dailyBoard.tasks.forEach((t, i) => {
     const key = `${state.dailyBoard.day}:${i}`;
@@ -682,6 +754,30 @@ const controls: GameControls = {
     const ok = claimTask(state, i, runner.sink);
     hud.set(snapshot(state));
     if (ok) save();
+    return ok;
+  },
+  claimWeekly() {
+    const ok = claimWeeklyTier(state, runner.sink);
+    hud.set(snapshot(state));
+    if (ok) save();
+    return ok;
+  },
+  wearSkin(id) {
+    const ok = wearSkin(state, id);
+    if (ok) {
+      applySkins();
+      hud.set(snapshot(state));
+      save();
+    }
+    return ok;
+  },
+  takeOffSkin(slot) {
+    const ok = takeOffSkin(state, slot);
+    if (ok) {
+      applySkins();
+      hud.set(snapshot(state));
+      save();
+    }
     return ok;
   },
   startLesson(t) {

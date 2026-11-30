@@ -1,3 +1,4 @@
+import { skinFx } from './cosmetics';
 import Decimal from 'break_infinity.js';
 import { OFFLINE, UPGRADE_EFFECTS, UPGRADES, type UpgradeId } from '../data/upgrades';
 import { canAfford, type Price } from './economy';
@@ -30,7 +31,7 @@ export function botSpeedMultiplier(s: GameState): number {
 }
 
 export function coinMultiplier(s: GameState): number {
-  return 1 + UPGRADE_EFFECTS.lodgeRoomsCoins * level(s, 'lodgeRooms');
+  return (1 + UPGRADE_EFFECTS.lodgeRoomsCoins * level(s, 'lodgeRooms')) * (1 + skinFx(s).coins);
 }
 
 export function offlineCapSeconds(s: GameState): number {

@@ -33,7 +33,7 @@ export function taskProgress(s: GameState, t: DailyTask): number {
 }
 
 /** Rounds to a friendly number (2, 5, 10, 25, 50, 100 …). */
-function nice(n: number): number {
+export function nice(n: number): number {
   if (n <= 10) return Math.max(1, Math.round(n));
   const p = Math.pow(10, Math.floor(Math.log10(n)));
   const m = n / p;

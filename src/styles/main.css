@@ -5307,3 +5307,32 @@ img { object-fit: contain; max-width: 100%; }
 .streak__day.is-big { background: rgba(201, 160, 78, 0.25); color: #8a6a2a; }
 .streak__day.is-big.is-done { background: #c9a04e; color: #fff; }
 .daily-board .up-row__text > strong { white-space: normal; }
+
+/* ---- Weekly challenge and skins ------------------------------------------ */
+.weekly { display: grid; gap: 6px; margin-top: 4px; }
+.weekly .sec-head { margin-bottom: 0; }
+.week-meter { position: relative; height: 10px; margin: 2px 4px 0; border-radius: 6px; background: rgba(107, 74, 47, 0.14); }
+.week-meter__fill { position: absolute; inset: 0 auto 0 0; border-radius: 6px; background: linear-gradient(90deg, #c9a04e, #e2bf6c); transition: width 0.6s ease; }
+.week-meter__mark { position: absolute; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--c-cream); box-shadow: 0 0 0 1.5px rgba(107, 74, 47, 0.35); }
+.week-meter__mark.is-on { background: #fff6dc; box-shadow: 0 0 0 1.5px #c9a04e; }
+.reduce-motion .week-meter__fill { transition: none; }
+.week-score { margin: 0 4px; font-size: 12.5px; color: var(--ui-textSoft); }
+.week-score strong { color: var(--ui-text); font-variant-numeric: tabular-nums; }
+.medal { display: inline-block; width: 11px; height: 11px; margin-right: 6px; border-radius: 50%; vertical-align: -1px; background: radial-gradient(circle at 35% 35%, #e9c08e, #a8763a); }
+.tier-1 .medal { background: radial-gradient(circle at 35% 35%, #f1f3f4, #8e969c); }
+.tier-2 .medal { background: radial-gradient(circle at 35% 35%, #fbe39a, #c9a04e); }
+.claim-btn .cost { flex-direction: column; align-items: center; gap: 0; line-height: 1.15; }
+.week-tier.is-ready { background: rgba(246, 208, 126, 0.28); box-shadow: 0 0 0 1px rgba(201, 160, 78, 0.55); }
+
+.skin-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.skin-swatch { display: block; width: 26px; height: 26px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(40, 26, 14, 0.18); }
+.skin-row.is-locked .skin-swatch { opacity: 0.35; }
+.skin-row.is-worn { background: rgba(124, 143, 90, 0.16); box-shadow: 0 0 0 1px rgba(93, 116, 72, 0.45); }
+
+/* Picture frames from skins (round the avatar and on the leaderboard). */
+.avatar-btn.frame-ganderBorder { outline: 3px double #8a7a64; outline-offset: -4px; }
+.avatar-btn.frame-plumeBorder { outline: 3px double #3f7f8a; outline-offset: -4px; }
+.board-frame { display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 50%; vertical-align: middle; }
+.board-frame.frame-ganderBorder { background: radial-gradient(circle, #f2efe6 35%, #8a7a64 40%); }
+.board-frame.frame-plumeBorder { background: radial-gradient(circle, #e2bf6c 35%, #3f7f8a 40%); }
+.skin-btn { min-width: 84px; }

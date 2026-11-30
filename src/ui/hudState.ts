@@ -10,6 +10,9 @@ import {
 import { SCHOOLING, TRACK_ORDER, type TrackId } from '../data/schooling';
 import { DAILY_KINDS } from '../data/dailyTasks';
 import { nextStreakDay, taskProgress, taskReward } from '../sim/dailyBoard';
+import { tierReward, weekEnd, weeklyReady } from '../sim/weekly';
+import type { ThemeId } from '../data/weekly';
+import type { SkinId, SkinSlot } from '../data/skins';
 import { canStartLesson, lessonMs, lessonPrice, trackRank } from '../sim/schooling';
 import { CREW_TITLE, crewOf, RHYTHM, WORKSHOP_ORDER, type CrewId } from '../data/economy';
 import { rhythmSnag, rhythmTarget, type RhythmSnag } from '../sim/rhythm';
@@ -286,6 +289,22 @@ export interface HudSnapshot {
     nextDay: number;
     doneToday: boolean;
   };
+  /** The weekly challenge: this week's theme, score and Bronze/Silver/Gold. */
+  weekly: {
+    key: string;
+    theme: ThemeId;
+    score: number;
+    targets: [number, number, number];
+    claimed: number;
+    /** Tiers reached but not claimed. */
+    ready: number;
+    rewards: { coins: number; feathers: number }[];
+    /** When the week ends (ms). */
+    endsAt: number;
+    lastResult: { theme: ThemeId; rank: number; players: number } | null;
+  };
+  /** Skins you own and the one worn in each spot. */
+  skins: { owned: SkinId[]; equipped: Partial<Record<SkinSlot, SkinId>> };
   /** Crew Schooling: each role's permanent rank, the next lesson, and the one in session. */
   schooling: {
     tracks: { id: TrackId; rank: number; max: number; next: { minutes: number; price: Price; affordable: boolean } | null }[];
@@ -777,6 +796,18 @@ export function snapshot(state: GameState): HudSnapshot {
       nextDay: nextStreakDay(state),
       doneToday: state.dailyBoard.streak.lastDay === state.dailyBoard.day && state.dailyBoard.day !== '',
     },
+    weekly: {
+      key: state.weekly.key,
+      theme: state.weekly.theme,
+      score: Math.floor(state.weekly.score),
+      targets: [...state.weekly.targets],
+      claimed: state.weekly.claimed,
+      ready: weeklyReady(state),
+      rewards: [0, 1, 2].map((t) => tierReward(state, t)),
+      endsAt: state.weekly.key ? weekEnd(state.weekly.key) : 0,
+      lastResult: state.weekly.lastResult ? { theme: state.weekly.lastResult.theme, rank: state.weekly.lastResult.rank, players: state.weekly.lastResult.players } : null,
+    },
+    skins: { owned: [...state.cosmetics.owned], equipped: { ...state.cosmetics.equipped } },
     schooling: {
       tracks: TRACK_ORDER.map((id) => {
         const rank = trackRank(state, id);

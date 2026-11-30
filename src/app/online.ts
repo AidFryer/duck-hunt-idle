@@ -54,8 +54,14 @@ export function failureText(e: unknown): string {
  */
 let cloudReady: boolean | null = null;
 export const cloudSaveReady = (): boolean | null => cloudReady;
+/** Whether the weekly-challenge result call exists on the server (another later addition). */
+let weekReady: boolean | null = null;
+export const weekResultReady = (): boolean | null => weekReady;
 
-async function rpc<T>(fn: string, args: Record<string, unknown>, probe = false, extra = false): Promise<T> {
+/** A later addition to the database setup: if it's missing, only that part is off. */
+type Extra = false | 'cloud' | 'week';
+
+async function rpc<T>(fn: string, args: Record<string, unknown>, probe = false, extra: Extra = false): Promise<T> {
   if (!probe && !onlineEnabled()) throw new OnlineFailure('not_set_up');
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 10_000);
@@ -81,12 +87,14 @@ async function rpc<T>(fn: string, args: Record<string, unknown>, probe = false, 
   // 404: the functions aren't there yet (setup not run).
   // (A later addition missing just means that part of the setup hasn't been rerun.)
   if (res.status === 404) {
-    if (extra) cloudReady = false;
+    if (extra === 'cloud') cloudReady = false;
+    else if (extra === 'week') weekReady = false;
     else ready = false;
     throw new OnlineFailure('not_set_up');
   }
   ready = true;
-  if (extra) cloudReady = true;
+  if (extra === 'cloud') cloudReady = true;
+  if (extra === 'week') weekReady = true;
   if (!res.ok) {
     let msg = '';
     try {
@@ -125,6 +133,12 @@ export interface Progress {
   playHours: number;
   flyway: string;
   build: string;
+  /** This week's challenge: its key ('IYYY-IW'), theme and your score. */
+  weekKey: string;
+  weekTheme: string;
+  weekScore: number;
+  /** The picture frame you wear (a skin id, or ''). */
+  border: string;
 }
 export const reportProgress = (id: string, secret: string, p: Progress) => rpc<null>('report_progress', { p_id: id, p_secret: secret, p });
 
@@ -138,6 +152,10 @@ export interface BoardRow {
   stars: number;
   /** Birds brought in this week (resets Monday). */
   week_birds?: number;
+  /** This week's challenge score (older setups don't send it). */
+  week_score?: number;
+  /** The picture frame they wear. */
+  border?: string;
   is_me: boolean;
 }
 export const leaderboard = (sort: BoardSort, id: string | null) => rpc<BoardRow[]>('leaderboard', { p_sort: sort, p_limit: 50, p_id: id });
@@ -158,6 +176,8 @@ export interface AdminRow {
   flyway: string;
   build: string;
   week_birds?: number;
+  week_theme?: string;
+  week_score?: number;
   hidden?: boolean;
   /** When their cloud save was last updated (null: none yet). */
   saved_at?: string | null;
@@ -209,10 +229,21 @@ export function cleanRestoreCode(raw: string): string {
 export const showRestoreCode = (code: string): string => `${code.slice(0, 4)}-${code.slice(4)}`;
 
 export const cloudSave = (id: string, secret: string, code: string) =>
-  rpc<string>('cloud_save', { p_id: id, p_secret: secret, p_code: code, p_restore: restoreCode(secret) }, false, true);
+  rpc<string>('cloud_save', { p_id: id, p_secret: secret, p_code: code, p_restore: restoreCode(secret) }, false, 'cloud');
 
 export type CloudRestore = { ok: true; code: string; saved_at: string } | { ok: false; why: 'no_save' | 'wrong_code' | 'locked' };
 export const cloudRestore = (name: string, code: string) =>
-  rpc<CloudRestore>('cloud_restore', { p_name: name, p_restore: cleanRestoreCode(code) }, false, true);
+  rpc<CloudRestore>('cloud_restore', { p_name: name, p_restore: cleanRestoreCode(code) }, false, 'cloud');
 
-export const adminGetSave = (password: string, id: string) => rpc<string | null>('admin_get_save', { p_password: password, p_id: id }, false, true);
+export const adminGetSave = (password: string, id: string) => rpc<string | null>('admin_get_save', { p_password: password, p_id: id }, false, 'cloud');
+
+// ---- Weekly challenge ---------------------------------------------------------
+
+/** Where you placed in a finished week (null: not on that week's board). */
+export interface WeekResult {
+  rank: number;
+  players: number;
+  score: number;
+}
+export const weekResult = (id: string, secret: string, week: string) =>
+  rpc<WeekResult | null>('week_result', { p_id: id, p_secret: secret, p_week: week }, false, 'week');

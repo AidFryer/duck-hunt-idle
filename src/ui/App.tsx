@@ -107,7 +107,7 @@ export function App({ hud: hudStore, prefs: prefsStore, controls, onPrefs, onSce
             </button>
           )}
           {hud.daily.tasks.length > 0 && (
-            <button class={`rail-btn rail-btn--daily ${hud.daily.tasks.some((t) => t.done && !t.claimed) ? 'is-ready' : ''}`} onClick={() => setDaily(true)} aria-label={`Daily Hunt Board: ${hud.daily.tasks.filter((t) => t.claimed).length} of ${hud.daily.tasks.length} done`} title="Daily Hunt Board">
+            <button class={`rail-btn rail-btn--daily ${hud.daily.tasks.some((t) => t.done && !t.claimed) || hud.weekly.ready > 0 ? 'is-ready' : ''}`} onClick={() => setDaily(true)} aria-label={`Daily Hunt Board: ${hud.daily.tasks.filter((t) => t.claimed).length} of ${hud.daily.tasks.length} done`} title="Daily Hunt Board">
               <Icon name="sun" size={17} />
               <span>{hud.daily.tasks.filter((t) => t.claimed).length}/{hud.daily.tasks.length}</span>
             </button>
@@ -262,7 +262,7 @@ export function App({ hud: hudStore, prefs: prefsStore, controls, onPrefs, onSce
         <div class="drawer-backdrop" onClick={(e) => e.target === e.currentTarget && setDaily(false)}>
           <div class="drawer guide-drawer" role="dialog" aria-label="Daily Hunt Board" aria-modal="true">
             <header class="drawer__head">
-              <h3>Today's board</h3>
+              <h3>The hunt board</h3>
               <button class="icon-btn icon-btn--dark" onClick={() => setDaily(false)} aria-label="Close the Daily Hunt Board">✕</button>
             </header>
             <DailyBoard hud={hud} controls={controls} notation={n} />
@@ -287,11 +287,11 @@ export function App({ hud: hudStore, prefs: prefsStore, controls, onPrefs, onSce
               <h3>Leaderboard</h3>
               <button class="icon-btn icon-btn--dark" onClick={() => setBoard(false)} aria-label="Close the leaderboard">✕</button>
             </header>
-            <Leaderboard controls={controls} notation={n} />
+            <Leaderboard controls={controls} notation={n} theme={hud.weekly.theme} />
           </div>
         </div>
       )}
-      {settings && <Settings prefs={prefs} controls={controls} onPrefs={onPrefs} onClose={() => setSettings(false)} profile={hud.profile} />}
+      {settings && <Settings prefs={prefs} controls={controls} onPrefs={onPrefs} onClose={() => setSettings(false)} profile={hud.profile} skins={hud.skins} />}
     </div>
   );
 }

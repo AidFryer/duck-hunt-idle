@@ -1,3 +1,4 @@
+import { THEMES, type ThemeId } from '../data/weekly';
 import { adminGetSave, adminPlayers, adminRemovePlayer, adminSetHidden, failureText, onlineEnabled, type AdminRow } from '../app/online';
 import { LODGE_LEVELS } from '../data/progression';
 import { formatNumber } from '../util/format';
@@ -71,7 +72,7 @@ function draw(): void {
   const now = Date.now();
   const within = (h: number) => rows.filter((r) => now - new Date(r.last_seen).getTime() < h * 3600_000).length;
   const sorted = [...rows].sort((a, b) =>
-    sort === 'week' ? (b.week_birds ?? 0) - (a.week_birds ?? 0) : sort === 'birds' ? b.birds - a.birds : sort === 'joined' ? b.created_at.localeCompare(a.created_at) : b.last_seen.localeCompare(a.last_seen),
+    sort === 'week' ? (b.week_score ?? 0) - (a.week_score ?? 0) || (b.week_birds ?? 0) - (a.week_birds ?? 0) : sort === 'birds' ? b.birds - a.birds : sort === 'joined' ? b.created_at.localeCompare(a.created_at) : b.last_seen.localeCompare(a.last_seen),
   );
   root.innerHTML = `
     <h1>Players</h1>
@@ -92,7 +93,7 @@ function draw(): void {
           <div class="top"><strong>${esc(r.name)}${r.hidden ? ' <em class="tag">Hidden</em>' : ''}</strong><span>${ago(r.last_seen)}</span></div>
           <div class="line">${esc(lodgeName(r.lodge))} · ${formatNumber(r.birds, 'letters')} birds · ${r.species} kinds${r.stars ? ` · ${r.stars} ★` : ''}</div>
           <div class="line dim">Day ${r.day} · ${r.play_hours.toFixed(1)} h played · ${formatNumber(r.coins, 'letters')} coins${r.seasons ? ` · ${r.seasons} seasons` : ''}</div>
-          <div class="line dim">This week: ${formatNumber(r.week_birds ?? 0, 'letters')} birds · Joined ${day(r.created_at)}${r.flyway ? ` · ${esc(r.flyway)} flyway` : ''}${r.build ? ` · v ${esc(r.build)}` : ''}</div>
+          <div class="line dim">This week: ${formatNumber(r.week_birds ?? 0, 'letters')} birds${r.week_theme && r.week_theme in THEMES ? ` · ${THEMES[r.week_theme as ThemeId].name}: ${formatNumber(r.week_score ?? 0, 'letters')} ${THEMES[r.week_theme as ThemeId].unit}` : ''} · Joined ${day(r.created_at)}${r.flyway ? ` · ${esc(r.flyway)} flyway` : ''}${r.build ? ` · v ${esc(r.build)}` : ''}</div>
           <div class="line dim">${r.saved_at ? `Cloud save: ${ago(r.saved_at)}` : 'No cloud save yet'}</div>
           <div class="tools">
             ${r.saved_at ? `<button class="btn small soft" data-save="${r.id}">Copy save code</button>` : ''}

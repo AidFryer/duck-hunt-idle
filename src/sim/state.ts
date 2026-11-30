@@ -4,6 +4,8 @@ import type { BreedId } from '../data/crew';
 import type { CarvingId } from '../data/carvings';
 import type { CropId } from '../data/crops';
 import type { TrackId } from '../data/schooling';
+import type { SkinId, SkinSlot } from '../data/skins';
+import type { ThemeId } from '../data/weekly';
 import type { DailyKind } from '../data/dailyTasks';
 import type { RungId } from '../data/progression';
 import Decimal from 'break_infinity.js';
@@ -11,7 +13,7 @@ import { NEW_GAME_DAY_TIME } from '../data/dayCycle';
 import { ACRES, STANDS, BOT_ORDER, FOREMAN, JOB_ORDER, START, type BotId, type JobId, type ProblemKind, type Slot, type SpeciesId } from '../data/economy';
 
 /** Bump when the save shape changes, and add a migration in save.ts. */
-export const SAVE_VERSION = 32;
+export const SAVE_VERSION = 33;
 
 /** One flyway's mastery challenges (see data/mastery.ts). */
 export interface FlywayMastery {
@@ -119,6 +121,29 @@ export interface JobMetrics {
  * The complete game state. Plain data plus break_infinity Decimals for
  * currencies; save.ts converts Decimals to strings for storage.
  */
+export interface WeeklyState {
+  /** ISO week, 'IYYY-IW' (empty before the first one). */
+  key: string;
+  theme: ThemeId;
+  /** Bronze, Silver and Gold, set when the week began. */
+  targets: [number, number, number];
+  score: number;
+  /** The theme's counter when last checked (score grows by its rises). */
+  last: number;
+  /** Big Bag Week: the best finished day this week. */
+  bagBest: number;
+  /** How many tiers are claimed (0–3). */
+  claimed: number;
+  /** A finished week whose board result hasn't been asked for yet ('' = none). */
+  pendingResult: string;
+  /** Where you placed on a finished week's board. */
+  lastResult: { key: string; theme: ThemeId; rank: number; players: number } | null;
+}
+
+export function emptyWeekly(): WeeklyState {
+  return { key: '', theme: 'goose', targets: [0, 0, 0], score: 0, last: 0, bagBest: 0, claimed: 0, pendingResult: '', lastResult: null };
+}
+
 export interface GameState {
   version: number;
   /** Total simulated seconds since the save was created. */
@@ -221,6 +246,10 @@ export interface GameState {
     tasks: DailyTask[];
     streak: { count: number; lastDay: string; best: number };
   };
+  /** The weekly challenge (real week, Monday 00:00 UTC). */
+  weekly: WeeklyState;
+  /** Skins won from the weekly challenge, and the one worn in each spot. */
+  cosmetics: { owned: SkinId[]; equipped: Partial<Record<SkinSlot, SkinId>> };
   /** Crew Schooling: permanent ranks per crew role, and the lesson in session (real time). */
   schooling: {
     ranks: Partial<Record<TrackId, number>>;
@@ -429,6 +458,8 @@ export function createInitialState(seed = 1337, now = 0): GameState {
     plots: [0, 1, 2, 3].map(() => ({ crop: null, growth: 0, level: 0 })),
     schooling: { ranks: {}, lesson: null, started: 0, finished: 0 },
     dailyBoard: { day: '', tasks: [], streak: { count: 0, lastDay: '', best: 0 } },
+    weekly: emptyWeekly(),
+    cosmetics: { owned: [], equipped: {} },
     groundPlots: { timber: [emptyPlot(), emptyPlot()], field: [emptyPlot(), emptyPlot()], bay: [emptyPlot(), emptyPlot()] },
     decoyBags: { marsh: 0, field: 0, timber: 0, bay: 0 },
     bots: createBotStates(),

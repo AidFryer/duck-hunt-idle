@@ -1,3 +1,5 @@
+import type { SkinId } from '../data/skins';
+import type { ThemeId } from '../data/weekly';
 import type { TrackId } from '../data/schooling';
 import type { SpecialDayId } from '../data/days';
 import type { GroundId } from '../data/economy';
@@ -63,6 +65,9 @@ export type SimEvent =
   | { type: 'dailyTaskClaimed'; coins: number; feathers: number }
   | { type: 'streakDay'; day: number; coins: number; feathers: number; hurried: boolean }
   | { type: 'lessonDone'; track: TrackId; rank: number }
+  | { type: 'weeklyNew'; theme: ThemeId }
+  | { type: 'weeklyTier'; tier: number; coins: number; feathers: number; skin: SkinId | null }
+  | { type: 'weeklyPrize'; theme: ThemeId; rank: number; players: number; skin: SkinId | null }
   | { type: 'cropPlanted'; plot: number; crop: CropId; ground?: OtherGround }
   | { type: 'planEarned'; bot: BotId }
   | { type: 'rungBuilt'; rung: RungId }

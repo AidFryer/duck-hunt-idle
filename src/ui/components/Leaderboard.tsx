@@ -3,6 +3,8 @@ import type { BoardRow, BoardSort } from '../../app/online';
 import { LODGE_LEVELS } from '../../data/progression';
 import { formatNumber, type Notation } from '../../util/format';
 import type { GameControls } from '../controls';
+import { SKINS } from '../../data/skins';
+import { THEMES, type ThemeId } from '../../data/weekly';
 
 const SORTS: { id: BoardSort; label: string }[] = [
   { id: 'week', label: 'This week' },
@@ -14,7 +16,8 @@ const SORTS: { id: BoardSort; label: string }[] = [
 const lodgeName = (n: number) => LODGE_LEVELS[n - 1]?.name ?? `Lodge ${n}`;
 
 /** The online leaderboard: top hunters, your own spot, and a way to join. */
-export function Leaderboard({ controls, notation }: { controls: GameControls; notation: Notation }) {
+export function Leaderboard({ controls, notation, theme }: { controls: GameControls; notation: Notation; theme: ThemeId }) {
+  const th = THEMES[theme];
   const [sort, setSort] = useState<BoardSort>('week');
   const [rows, setRows] = useState<BoardRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -45,9 +48,14 @@ export function Leaderboard({ controls, notation }: { controls: GameControls; no
   };
 
   const value = (r: BoardRow) =>
-    sort === 'week' ? `${formatNumber(r.week_birds ?? 0, notation)} birds` : sort === 'lodge' ? lodgeName(r.lodge) : sort === 'stars' ? `${r.stars} ★` : `${formatNumber(r.birds, notation)} birds`;
+    sort === 'week' ? weekValue(r) : sort === 'lodge' ? lodgeName(r.lodge) : sort === 'stars' ? `${r.stars} ★` : `${formatNumber(r.birds, notation)} birds`;
   const detail = (r: BoardRow) =>
     sort === 'week' ? `${lodgeName(r.lodge)} · ${formatNumber(r.birds, notation)} all time` : sort === 'birds' ? `${lodgeName(r.lodge)} · ${r.species} kinds` : `${formatNumber(r.birds, notation)} birds · ${r.species} kinds`;
+  /** This week's theme score (an older board setup only knows birds this week). */
+  function weekValue(r: BoardRow): string {
+    return r.week_score !== undefined && r.week_score !== null ? `${formatNumber(r.week_score, notation)} ${th.unit}` : `${formatNumber(r.week_birds ?? 0, notation)} birds`;
+  }
+  const weekOf = (r: BoardRow) => r.week_score ?? r.week_birds ?? 0;
   const top = rows?.filter((r) => r.rank <= 50) ?? [];
   const mine = rows?.find((r) => r.is_me && r.rank > 50);
 
@@ -81,7 +89,11 @@ export function Leaderboard({ controls, notation }: { controls: GameControls; no
           <button class={`seg__btn ${sort === s.id ? 'is-on' : ''}`} onClick={() => setSort(s.id)}>{s.label}</button>
         ))}
       </div>
-      {sort === 'week' && <p class="lb__hint">Birds brought in since Monday. Everyone starts even each week.</p>}
+      {sort === 'week' && (
+        <p class="lb__hint">
+          {th.name}: {th.counts.charAt(0).toLowerCase() + th.counts.slice(1)} Everyone starts even each Monday, and the top three win the {SKINS[th.topSkin].name}.
+        </p>
+      )}
       {error ? (
         <p class="lb__note">
           {error} <button class="btn btn--small" onClick={() => void load(sort)}>Try again</button>
@@ -90,8 +102,8 @@ export function Leaderboard({ controls, notation }: { controls: GameControls; no
         <p class="lb__note">Checking the board…</p>
       ) : rows.length === 0 ? (
         <p class="lb__note">Nobody's on the board yet. You could be first.</p>
-      ) : sort === 'week' && rows.every((r) => !r.week_birds) ? (
-        <p class="lb__note">A fresh week: nobody's brought in a bird yet. It starts over every Monday.</p>
+      ) : sort === 'week' && rows.every((r) => !weekOf(r)) ? (
+        <p class="lb__note">A fresh week: nobody's scored yet. It starts over every Monday.</p>
       ) : (
         <ol class="lb__list">
           {top.map((r) => <Row r={r} value={value(r)} detail={detail(r)} />)}
@@ -112,7 +124,7 @@ function Row({ r, value, detail }: { r: BoardRow; value: string; detail: string 
     <li class={`lb__row ${r.is_me ? 'is-me' : ''} ${r.rank <= 3 ? `is-top is-top${r.rank}` : ''}`}>
       <span class="lb__rank">{r.rank}</span>
       <span class="lb__who">
-        <strong>{r.name}{r.is_me ? ' (you)' : ''}</strong>
+        <strong>{r.border && SKINS[r.border as keyof typeof SKINS] && <span class={`board-frame frame-${r.border}`} aria-hidden="true" />}{r.name}{r.is_me ? ' (you)' : ''}</strong>
         <span>{detail}</span>
       </span>
       <span class="lb__value">{value}</span>

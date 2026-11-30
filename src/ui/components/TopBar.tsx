@@ -58,7 +58,7 @@ export function TopBar({ hud, notation, onSettings }: { hud: HudSnapshot; notati
             <span class="clock__weather-name">{hud.weather.name}</span>
           </span>
         </div>
-        <button class="icon-btn avatar-btn" onClick={onSettings} aria-label={`${hud.profile.name || 'Your profile'} and settings`} title={hud.profile.name || 'Profile and settings'}>
+        <button class={`icon-btn avatar-btn ${hud.skins.equipped.border ? `frame-${hud.skins.equipped.border}` : ''}`} onClick={onSettings} aria-label={`${hud.profile.name || 'Your profile'} and settings`} title={hud.profile.name || 'Profile and settings'}>
           <img src={avatarPortrait(hud.profile.avatar)} alt="" />
         </button>
       </div>

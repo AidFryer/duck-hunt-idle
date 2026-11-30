@@ -1615,6 +1615,12 @@ export type DogKind = 'lab' | 'robo';
 
 /** The real dog's coat (set from the player's chosen breed before painting). */
 export const dogCoat = { coat: 0xd9b26f, shade: 0xb88a4a, light: 0xead2a0, leg: 0xc9a060, patches: false };
+/** The dog's collar (a worn collar skin changes it; set before painting). */
+export const dogCollar: { color: number; tag: boolean } = { color: palette.rust, tag: false };
+export function setDogCollar(color: number | null): void {
+  dogCollar.color = color ?? palette.rust;
+  dogCollar.tag = color !== null;
+}
 export function setDogCoat(c: { coat: number; shade: number; light: number; patches?: boolean }): void {
   dogCoat.coat = c.coat;
   dogCoat.shade = c.shade;
@@ -1747,13 +1753,19 @@ export function paintDogBody(kind: DogKind): Canvas {
     ctx.fill();
   }
   if (kind === 'lab') {
-    // Red collar
-    ctx.strokeStyle = css(palette.rust);
-    ctx.lineWidth = 1.8;
+    // Collar (red, unless a collar skin is worn; a skin adds a little tag)
+    ctx.strokeStyle = css(dogCollar.color);
+    ctx.lineWidth = dogCollar.tag ? 2.1 : 1.8;
     ctx.beginPath();
     ctx.moveTo(38.6, 8.5);
     ctx.lineTo(41.2, 15.5);
     ctx.stroke();
+    if (dogCollar.tag) {
+      ctx.fillStyle = css(dogCollar.color);
+      ctx.beginPath();
+      ctx.arc(40.6, 16.6, 1.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
   } else {
     // Wood grain, brass rivets and a gear socket
     ctx.strokeStyle = css(palette.woodDark, 0.45);

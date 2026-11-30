@@ -25,6 +25,7 @@ export function step(state: GameState, dt: number, events: EventSink = []): void
     const bag = state.hunt.bag;
     const best = bag > state.stats.bestBag;
     if (best) state.stats.bestBag = bag;
+    if (bag > state.weekly.bagBest) state.weekly.bagBest = bag;
     events.push({ type: 'dayEnded', day: clock.day - 1, bag, best });
     state.hunt.bag = 0;
     state.stats.lostToday = 0;

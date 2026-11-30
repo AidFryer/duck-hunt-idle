@@ -6,16 +6,21 @@ import { lastFileBackup, readBackupFile, saveBackupFile } from '../../app/fileBa
 import { LODGE_LEVELS } from '../../data/progression';
 import { useStore } from '../store';
 import { AVATARS, NAME_MAX } from '../../data/avatars';
+import { SKIN_ORDER, SKINS, SLOT_NAMES, type SkinId } from '../../data/skins';
+import { THEME_ORDER, THEMES, type ThemeId } from '../../data/weekly';
+import type { HudSnapshot } from '../hudState';
+import { Row, RowNote } from './Kit';
 import { BREEDS, BREED_ORDER, DOG_NAME_MAX, type BreedId } from '../../data/crew';
 import { avatarPortrait } from '../portraits';
 import { showRestoreCode } from '../../app/online';
 
-export function Settings({ prefs, controls, onPrefs, onClose, profile }: {
+export function Settings({ prefs, controls, onPrefs, onClose, profile, skins }: {
   prefs: Prefs;
   controls: GameControls;
   onPrefs: (p: Prefs) => void;
   onClose: () => void;
   profile: { name: string; avatar: string; dogName: string; breed: BreedId };
+  skins: HudSnapshot['skins'];
 }) {
   const [name, setName] = useState(profile.name);
   const [nameErr, setNameErr] = useState<string | null>(null);
@@ -180,6 +185,37 @@ export function Settings({ prefs, controls, onPrefs, onClose, profile }: {
               </button>
             ))}
           </div>
+        </section>
+
+        <section class="drawer__section">
+          <h4>Skins</h4>
+          <p class="sec-note">Won from the weekly challenge on the hunt board. Each gives a small lift while you wear it; one per spot.</p>
+          <ul class="skin-list">
+            {SKIN_ORDER.map((id) => {
+              const d = SKINS[id];
+              const owned = skins.owned.includes(id);
+              const worn = skins.equipped[d.slot] === id;
+              const from = SKIN_SOURCE[id];
+              return (
+                <Row
+                  cls={`skin-row ${worn ? 'is-worn' : ''} ${owned ? '' : 'is-locked'}`}
+                  pic={<span class="skin-swatch" style={{ background: `#${d.color.toString(16).padStart(6, '0')}` }} />}
+                  title={d.name}
+                  tag={SLOT_NAMES[d.slot]}
+                  sub={owned ? d.effect : `${from.top ? 'Top three of' : 'Gold in'} a ${THEMES[from.theme].name}`}
+                  right={
+                    !owned ? (
+                      <RowNote>Not yet</RowNote>
+                    ) : worn ? (
+                      <button class="btn btn--small skin-btn" onClick={() => controls.takeOffSkin(d.slot)}>Take off</button>
+                    ) : (
+                      <button class="btn btn--small btn--primary skin-btn" onClick={() => controls.wearSkin(id)}>Wear</button>
+                    )
+                  }
+                />
+              );
+            })}
+          </ul>
         </section>
 
         <section class="drawer__section">
@@ -412,3 +448,8 @@ function Slider({ id, label, value, onChange }: { id: string; label: string; val
     </label>
   );
 }
+
+/** Which week brings each skin (Gold in it, or the top three on its board). */
+const SKIN_SOURCE = Object.fromEntries(
+  THEME_ORDER.flatMap((t) => [[THEMES[t].goldSkin, { theme: t, top: false }], [THEMES[t].topSkin, { theme: t, top: true }]]),
+) as Record<SkinId, { theme: ThemeId; top: boolean }>;

@@ -1,3 +1,4 @@
+import type { SkinId, SkinSlot } from '../data/skins';
 import type { BreedId } from '../data/crew';
 import type { CarvingId } from '../data/carvings';
 import type { DayPhaseId } from '../data/dayCycle';
@@ -54,6 +55,11 @@ export interface GameControls {
   plantCrop(g: GroundId, plot: number, crop: CropId): boolean;
   /** Claim a finished task on the Daily Hunt Board. */
   claimTask(i: number): boolean;
+  /** Claim the weekly challenge's next tier (Bronze, Silver, Gold). */
+  claimWeekly(): boolean;
+  /** Wear a skin you own, or take off whatever is in a spot. */
+  wearSkin(id: SkinId): boolean;
+  takeOffSkin(slot: SkinSlot): boolean;
   /** Start a Crew Schooling lesson (one at a time; runs on real time). */
   startLesson(t: TrackId): boolean;
   /** Work a plot up one level (any ground). */

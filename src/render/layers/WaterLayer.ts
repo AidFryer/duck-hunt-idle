@@ -1,5 +1,5 @@
 import { Container, Sprite, Texture } from 'pixi.js';
-import { lerpColor } from '../../util/color';
+import { lerpColor, multiplyColor } from '../../util/color';
 import { clamp, seededRandom } from '../../util/math';
 import type { TextureLibrary } from '../assets/TextureLibrary';
 import type { FrameContext, Layer, SceneLayout } from '../types';
@@ -31,6 +31,8 @@ export class WaterLayer implements Layer {
   private readonly glintLayer = new Container();
   private readonly pathLayer = new Container();
   private lastKey = '';
+  /** A worn water skin's colour (null: the sky decides alone). */
+  skinTint: number | null = null;
   sunX = 0;
   moonX = 0;
 
@@ -67,14 +69,16 @@ export class WaterLayer implements Layer {
 
   update(f: FrameContext): void {
     const { sky, time, layout: l } = f;
-    const key = `${sky.waterTop}|${sky.waterLow}|${sky.skyLow}`;
+    const key = `${sky.waterTop}|${sky.waterLow}|${sky.skyLow}|${this.skinTint}`;
     if (key !== this.lastKey) {
       this.lastKey = key;
       const ctx = this.gradCanvas.getContext('2d')!;
       const g = ctx.createLinearGradient(0, 0, 0, 64);
-      g.addColorStop(0, hex(lerpColor(sky.waterTop, sky.skyLow, 0.35)));
-      g.addColorStop(0.25, hex(sky.waterTop));
-      g.addColorStop(1, hex(sky.waterLow));
+      // A water skin leans the colours its way (more in the shallows near you).
+      const skin = (c: number, t: number) => (this.skinTint === null ? c : lerpColor(c, multiplyColor(this.skinTint, lerpColor(c, 0xffffff, 0.5)), t));
+      g.addColorStop(0, hex(skin(lerpColor(sky.waterTop, sky.skyLow, 0.35), 0.25)));
+      g.addColorStop(0.25, hex(skin(sky.waterTop, 0.4)));
+      g.addColorStop(1, hex(skin(sky.waterLow, 0.5)));
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, 2, 64);
       this.gradTex.source.update();

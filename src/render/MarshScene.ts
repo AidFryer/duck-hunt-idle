@@ -30,6 +30,7 @@ import { WaterLayer } from './layers/WaterLayer';
 import { WeatherLayer } from './layers/WeatherLayer';
 import { PlotsLayer, TimberLayer } from './layers/MarshUpgradeLayer';
 import { WEATHER } from '../data/weather';
+import { SKINS } from '../data/skins';
 import { FLYWAYS, type FlywayId } from '../data/flyways';
 import { lerpColor } from '../util/color';
 import type { SimEvent } from '../sim/events';
@@ -90,6 +91,7 @@ export class MarshScene {
   /** Grass and reeds that change color with the season calendar. */
   private readonly seasonal: { tint: number }[];
   private stage = '';
+  private skinKey = '\u0000';
   /** Current flyway; changing it re-lays out the scene. */
   flyway: FlywayId = 'mississippi';
   private readonly layers: Layer[];
@@ -288,6 +290,9 @@ export class MarshScene {
       case 'dailyTaskClaimed':
       case 'streakDay':
       case 'lessonDone':
+      case 'weeklyNew':
+      case 'weeklyTier':
+      case 'weeklyPrize':
       case 'planEarned':
       case 'goldenShot':
       case 'volleyUnlocked':
@@ -350,8 +355,26 @@ export class MarshScene {
   }
 
   /** Bring visuals in line with the sim (on load and every frame, cheaply). */
+  /** Worn skins: water colour, crew paint, the lodge's finish and (at home) the decoys. */
+  private wearSkins(state: GameState): void {
+    const eq = state.cosmetics.equipped;
+    this.water.skinTint = eq.water ? SKINS[eq.water].color : null;
+    this.crew.paint = eq.crew ? SKINS[eq.crew].color : 0xffffff;
+    this.shore.lodgeTint = eq.lodge ? SKINS[eq.lodge].color : 0xffffff;
+    if (this.variant === 'marsh') {
+      this.blind.setLooks(eq.decoys === 'snowDecoys'
+        ? ['decoy.species.snowGoose', 'decoy.species.snowGoose', 'decoy.species.blueGoose']
+        : ['decoy.drake', 'decoy.drake', 'decoy.hen']);
+    }
+  }
+
   sync(state: GameState): void {
     const g = this.variant;
+    const skinKey = Object.values(state.cosmetics.equipped).join(',');
+    if (skinKey !== this.skinKey) {
+      this.skinKey = skinKey;
+      this.wearSkins(state);
+    }
     const h = ground(state, g);
     this.blind.reconcile(h.decoys);
     this.blind.setCarvings(g === 'marsh' ? CARVING_ORDER.filter((id) => state.carvings[id] && !CARVINGS[id].look.goose) : []);

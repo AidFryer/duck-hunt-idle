@@ -1,3 +1,4 @@
+import { skinFx } from './cosmetics';
 import { DOG_FX } from '../data/training';
 import { BOT_ORDER, BOTS, CROSS_JOB_EFFICIENCY, type BotId, type JobId, type Slot } from '../data/economy';
 import { botUnitSpeed, milestoneMultiplier } from './economy';
@@ -52,7 +53,10 @@ export function jobGear(state: GameState, job: JobId): number {
   const boat = job === 'retrieve' ? 1 + UPGRADE_EFFECTS.boatHouseRetrieve * (state.upgrades.boatHouse ?? 0) : 1;
   const champ = (job === 'retrieve' || job === 'fRetrieve' || job === 'tRetrieve' || job === 'bRetrieve') && state.dog.level >= DOG_FX.championLevel ? DOG_FX.championRetrieve : 1;
   const jon = job === 'tCall' || job === 'tShoot' || job === 'tRetrieve' ? 1 + UPGRADE_EFFECTS.jonBoatGuides * (state.upgrades.jonBoat ?? 0) : 1;
-  return rung * boat * champ * jon * schoolingSpeed(state, job);
+  const skin = skinFx(state);
+  const paint = job === 'foreman' || job === 'tinker' ? 1 : 1 + skin.crew;
+  const collar = job === 'retrieve' || job === 'fRetrieve' || job === 'tRetrieve' || job === 'bRetrieve' ? 1 + skin.fetch : 1;
+  return rung * boat * champ * jon * schoolingSpeed(state, job) * paint * collar;
 }
 
 /** Workflow chain bonus (and Dawn Rush) for hunt jobs. */

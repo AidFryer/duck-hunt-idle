@@ -18,6 +18,8 @@ export class ShoreLayer implements Layer {
   private readonly lodge: Sprite;
   private readonly glow: Sprite;
   private readonly lodgeRefl: Sprite;
+  /** A worn lodge skin's tint (white: none). */
+  lodgeTint = 0xffffff;
   private readonly glowRefl: Sprite;
   private readonly bankRefl: Graphics;
   private lodgeScale = 1;
@@ -128,6 +130,7 @@ export class ShoreLayer implements Layer {
   update(f: FrameContext): void {
     const { sky, time } = f;
     this.lit.tint = sky.light;
+    this.lodge.tint = this.lodgeTint;
     // Lamps come on as the light fades; a gentle flicker.
     const flicker = 0.92 + 0.08 * Math.sin(time * 7.3) * Math.sin(time * 3.1 + 1);
     this.glow.alpha = clamp(sky.darkness * 1.3 + 0.08, 0, 1) * flicker;

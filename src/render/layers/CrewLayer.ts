@@ -2,7 +2,7 @@ import { Circle, Container, Graphics, Sprite } from 'pixi.js';
 import type { BotId } from '../../data/economy';
 import type { ActionSource } from '../../sim/events';
 import type { GameState } from '../../sim/state';
-import { lerpColor, shadeColor } from '../../util/color';
+import { lerpColor, multiplyColor, shadeColor } from '../../util/color';
 import { clamp, lerp, seededRandom } from '../../util/math';
 import { BLIND_SIZE } from '../assets/painters';
 import type { TextureLibrary } from '../assets/TextureLibrary';
@@ -500,6 +500,8 @@ const KINDS: BotKind[] = ['scout', 'setter', 'caller', 'blind', 'ledger', 'forem
  * wobble under a "!" bubble the player can tap to fix.
  */
 export class CrewLayer implements Layer {
+  /** A worn crew-paint skin (white: none). */
+  paint = 0xffffff;
   readonly view = new Container();
   private readonly deck: Sprite;
   private readonly deckRefl: Sprite;
@@ -862,7 +864,7 @@ export class CrewLayer implements Layer {
     for (const r of this.robos) {
       if (!r.root.visible) continue;
       r.update(dt, this.time, c, this.ducks, this.fx, f.motion);
-      r.tint(lit);
+      r.tint(this.paint === 0xffffff ? lit : multiplyColor(lit, this.paint));
     }
 
     for (const k of KINDS) {
@@ -880,7 +882,7 @@ export class CrewLayer implements Layer {
         } else {
           b.update(dt, this.time, p.x, p.y, scale, f.motion);
         }
-        b.root.tint = lit;
+        b.root.tint = this.paint === 0xffffff ? lit : multiplyColor(lit, this.paint);
       });
     }
     // Things on the dock: nearer (lower) draws on top.

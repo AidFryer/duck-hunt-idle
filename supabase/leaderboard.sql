@@ -50,6 +50,12 @@ alter table public.players add column if not exists saved_at     timestamptz;
 alter table public.players add column if not exists restore_hash text;
 alter table public.players add column if not exists restore_fails int not null default 0;
 alter table public.players add column if not exists restore_lock timestamptz;
+-- Weekly challenge: this week's theme score, last week's (for prizes), and the frame they wear.
+alter table public.players add column if not exists week_score      double precision not null default 0;
+alter table public.players add column if not exists week_theme      text not null default '';
+alter table public.players add column if not exists prev_week_key   text not null default '';
+alter table public.players add column if not exists prev_week_score double precision not null default 0;
+alter table public.players add column if not exists border          text not null default '';
 
 -- Nobody touches the tables directly; only the functions below do.
 alter table public.players enable row level security;
@@ -131,13 +137,34 @@ exception when unique_violation then
 end $$;
 
 -- Send your progress. Raises 'not_found' if the id/secret don't match.
--- Also keeps this week's count: birds since the first report this week.
+-- Also keeps this week's counts: birds since the first report this week, and
+-- the weekly challenge score the game sends (with the week it belongs to).
+-- When a new week starts, last week's score moves to prev_week_* for prizes.
 create or replace function public.report_progress(p_id uuid, p_secret text, p jsonb) returns void
 language plpgsql security definer set search_path = public as $$
 declare
   cur text := dhi_week();
   nb double precision := greatest(coalesce((p->>'birds')::double precision, 0), 0);
+  wk text := left(coalesce(p->>'weekKey', ''), 10);
+  ws double precision := least(greatest(coalesce((p->>'weekScore')::double precision, 0), 0), 1e15);
+  me players%rowtype;
 begin
+  select * into me from players where id = p_id and secret_hash = dhi_hash(p_secret) for update;
+  if not found then raise exception 'not_found'; end if;
+  -- A new week on the server: last week's score becomes the previous week's.
+  if me.week_key <> cur and me.week_key <> '' then
+    me.prev_week_key := me.week_key;
+    me.prev_week_score := me.week_score;
+    me.week_score := 0;
+    me.week_theme := '';
+  end if;
+  if wk = cur then
+    me.week_score := ws;
+    me.week_theme := left(coalesce(p->>'weekTheme', ''), 12);
+  elsif wk <> '' and wk = me.prev_week_key then
+    -- A late report for last week (sent before the game noticed Monday) can only raise it.
+    me.prev_week_score := greatest(me.prev_week_score, ws);
+  end if;
   update players set
     week_base  = case
                    when not reported then nb                 -- first report: start counting now
@@ -150,6 +177,11 @@ begin
                    when nb < birds then 0
                    else week_base end),
     week_key   = cur,
+    week_score = me.week_score,
+    week_theme = me.week_theme,
+    prev_week_key   = me.prev_week_key,
+    prev_week_score = me.prev_week_score,
+    border     = left(coalesce(p->>'border', ''), 20),
     reported   = true,
     last_seen  = now(),
     lodge      = least(greatest(coalesce((p->>'lodge')::int, 1), 1), 99),
@@ -162,8 +194,28 @@ begin
     play_hours = greatest(coalesce((p->>'playHours')::double precision, 0), 0),
     flyway     = left(coalesce(p->>'flyway', ''), 20),
     build      = left(coalesce(p->>'build', ''), 20)
-  where id = p_id and secret_hash = dhi_hash(p_secret);
-  if not found then raise exception 'not_found'; end if;
+  where id = p_id;
+end $$;
+
+-- Where you placed in a finished week's challenge: {rank, players, score}, or
+-- null if you weren't on that week's board (or it hasn't ended yet).
+-- Hidden players aren't counted, and don't place.
+create or replace function public.week_result(p_id uuid, p_secret text, p_week text) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare r record;
+begin
+  if not exists (select 1 from players where id = p_id and secret_hash = dhi_hash(p_secret)) then raise exception 'not_found'; end if;
+  if coalesce(p_week, '') = '' or p_week >= dhi_week() then return null; end if;
+  select * into r from (
+    select id, sc, rank() over (order by sc desc) as rk, count(*) over () as n
+    from (
+      select id, case when week_key = p_week then week_score when prev_week_key = p_week then prev_week_score else 0 end as sc
+      from players where not hidden
+    ) s
+    where sc > 0
+  ) ranked where id = p_id;
+  if not found then return null; end if;
+  return jsonb_build_object('rank', r.rk, 'players', r.n, 'score', r.sc);
 end $$;
 
 -- Cloud save: keep the latest copy of your save online. p_restore is the short
@@ -204,21 +256,26 @@ end $$;
 -- The leaderboard: the top players for one ranking ('week', 'birds', 'lodge' or 'stars'),
 -- plus your own row (is_me) even when you're further down. Hidden players
 -- (set from the owner's page) only ever see themselves.
+-- The week ranking is the weekly challenge score (birds this week break ties).
 drop function if exists public.leaderboard(text, int, uuid);
 create or replace function public.leaderboard(p_sort text, p_limit int default 50, p_id uuid default null)
-returns table (rank bigint, name text, lodge int, birds double precision, species int, stars int, week_birds double precision, is_me boolean)
+returns table (rank bigint, name text, lodge int, birds double precision, species int, stars int, week_birds double precision,
+               week_score double precision, border text, is_me boolean)
 language sql stable security definer set search_path = public as $$
   with shown as (
-    select p.*, case when p.week_key = dhi_week() then p.week_birds else 0 end as wk
+    select p.*,
+      case when p.week_key = dhi_week() then p.week_birds else 0 end as wk,
+      case when p.week_key = dhi_week() then p.week_score else 0 end as ws
     from players p
     where not p.hidden or p.id = p_id
   ), ranked as (
     select
       rank() over (order by
+        case when p_sort = 'week' then ws else 0 end desc,
         case when p_sort = 'week' then wk else 0 end desc,
         case when p_sort = 'lodge' then lodge when p_sort = 'stars' then stars else 0 end desc,
         birds desc) as rank,
-      name, lodge, birds, species, stars, wk as week_birds, coalesce(id = p_id, false) as is_me
+      name, lodge, birds, species, stars, wk as week_birds, ws as week_score, border, coalesce(id = p_id, false) as is_me
     from shown
   )
   select * from ranked
@@ -234,7 +291,8 @@ create or replace function public.admin_players(p_password text)
 returns table (
   id uuid, name text, created_at timestamptz, last_seen timestamptz, lodge int, birds double precision,
   species int, stars int, seasons int, coins double precision, day int, play_hours double precision,
-  flyway text, build text, week_birds double precision, hidden boolean, saved_at timestamptz
+  flyway text, build text, week_birds double precision, hidden boolean, saved_at timestamptz,
+  week_theme text, week_score double precision
 )
 language plpgsql stable security definer set search_path = public as $$
 begin
@@ -242,7 +300,9 @@ begin
   return query
     select p.id, p.name, p.created_at, p.last_seen, p.lodge, p.birds, p.species, p.stars, p.seasons,
            p.coins, p.day, p.play_hours, p.flyway, p.build,
-           case when p.week_key = dhi_week() then p.week_birds else 0 end, p.hidden, p.saved_at
+           case when p.week_key = dhi_week() then p.week_birds else 0 end, p.hidden, p.saved_at,
+           case when p.week_key = dhi_week() then p.week_theme else '' end,
+           case when p.week_key = dhi_week() then p.week_score else 0 end
     from players p order by p.last_seen desc;
 end $$;
 
@@ -286,7 +346,7 @@ grant execute on function public.name_available(text), public.join_game(text, te
   public.leaderboard(text, int, uuid), public.admin_players(text),
   public.admin_set_hidden(text, uuid, boolean), public.admin_remove_player(text, uuid),
   public.cloud_save(uuid, text, text, text), public.cloud_restore(text, text),
-  public.admin_get_save(text, uuid) to anon, authenticated;
+  public.admin_get_save(text, uuid), public.week_result(uuid, text, text) to anon, authenticated;
 
 -- ---------------------------------------------------------------- your admin password
 -- First time only: change CHANGE-ME to a password only you know (you'll type
