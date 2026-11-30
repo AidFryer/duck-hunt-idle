@@ -8,6 +8,7 @@ import { workflowEval } from './workflow';
 import { clockAt } from './clock';
 import { rungFx } from './progression';
 import { UPGRADE_EFFECTS } from '../data/upgrades';
+import { schoolingSpeed } from './schooling';
 
 /** Bots of a type currently placed in a slot (job or bench). */
 export function assigned(state: GameState, bot: BotId, slot: Slot): number {
@@ -51,7 +52,7 @@ export function jobGear(state: GameState, job: JobId): number {
   const boat = job === 'retrieve' ? 1 + UPGRADE_EFFECTS.boatHouseRetrieve * (state.upgrades.boatHouse ?? 0) : 1;
   const champ = (job === 'retrieve' || job === 'fRetrieve' || job === 'tRetrieve' || job === 'bRetrieve') && state.dog.level >= DOG_FX.championLevel ? DOG_FX.championRetrieve : 1;
   const jon = job === 'tCall' || job === 'tShoot' || job === 'tRetrieve' ? 1 + UPGRADE_EFFECTS.jonBoatGuides * (state.upgrades.jonBoat ?? 0) : 1;
-  return rung * boat * champ * jon;
+  return rung * boat * champ * jon * schoolingSpeed(state, job);
 }
 
 /** Workflow chain bonus (and Dawn Rush) for hunt jobs. */

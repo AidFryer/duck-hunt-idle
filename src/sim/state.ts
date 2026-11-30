@@ -3,13 +3,14 @@ import type { TrainingId } from '../data/training';
 import type { BreedId } from '../data/crew';
 import type { CarvingId } from '../data/carvings';
 import type { CropId } from '../data/crops';
+import type { TrackId } from '../data/schooling';
 import type { RungId } from '../data/progression';
 import Decimal from 'break_infinity.js';
 import { NEW_GAME_DAY_TIME } from '../data/dayCycle';
 import { ACRES, STANDS, BOT_ORDER, FOREMAN, JOB_ORDER, START, type BotId, type JobId, type ProblemKind, type Slot, type SpeciesId } from '../data/economy';
 
 /** Bump when the save shape changes, and add a migration in save.ts. */
-export const SAVE_VERSION = 30;
+export const SAVE_VERSION = 31;
 
 /** One flyway's mastery challenges (see data/mastery.ts). */
 export interface FlywayMastery {
@@ -213,6 +214,13 @@ export interface GameState {
   /** Bags of decoys bought for each spread. */
   decoyBags: { marsh: number; field: number; timber: number; bay: number };
   /** Food plots on the far bank (how many are usable depends on the lodge). */
+  /** Crew Schooling: permanent ranks per crew role, and the lesson in session (real time). */
+  schooling: {
+    ranks: Partial<Record<TrackId, number>>;
+    lesson: { track: TrackId; startedAt: number; endsAt: number } | null;
+    started: number;
+    finished: number;
+  };
   /** The marsh's food plots. */
   plots: PlotState[];
   /** The other grounds' food plots (same rules; each lifts only its own ground). */
@@ -403,6 +411,7 @@ export function createInitialState(seed = 1337, now = 0): GameState {
     dog: { level: 1, swim: 0 },
     volley: { unlocked: false, charge: 0, fired: 0, birdsRate: 0, coinsRate: 0, feathersRate: 0 },
     plots: [0, 1, 2, 3].map(() => ({ crop: null, growth: 0, level: 0 })),
+    schooling: { ranks: {}, lesson: null, started: 0, finished: 0 },
     groundPlots: { timber: [emptyPlot(), emptyPlot()], field: [emptyPlot(), emptyPlot()], bay: [emptyPlot(), emptyPlot()] },
     decoyBags: { marsh: 0, field: 0, timber: 0, bay: 0 },
     bots: createBotStates(),

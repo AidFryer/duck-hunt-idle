@@ -284,6 +284,8 @@ export class MarshScene {
       case 'perkBought':
       case 'flockReturned':
       case 'dailyBonus':
+      case 'lessonStarted':
+      case 'lessonDone':
       case 'planEarned':
       case 'goldenShot':
       case 'volleyUnlocked':

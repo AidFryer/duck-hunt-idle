@@ -269,6 +269,8 @@ const MIGRATIONS: Record<number, (s: Json) => Json> = {
     delete out.farPlots;
     return out;
   },
+  // v31: Crew Schooling (permanent ranks from real-time lessons) replaces drills.
+  30: (s) => ({ ...s, schooling: s.schooling ?? { ranks: {}, lesson: null, started: 0, finished: 0 }, version: 31 }),
 };
 
 const DECIMAL_PATHS: [keyof GameState, string][] = [

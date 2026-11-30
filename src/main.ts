@@ -38,6 +38,8 @@ import { claimGuest } from './sim/guests';
 import { CARVINGS } from './data/carvings';
 import { levelPlot, plantCrop } from './sim/crops';
 import { claimDailyBonus, localDayKey } from './sim/daily';
+import { finishLesson, startLesson } from './sim/schooling';
+import { SCHOOLING, TRACKS } from './data/schooling';
 import type { TapTarget } from './render/MarshScene';
 import type { HuntStage } from './data/economy';
 import { SimRunner } from './sim/runner';
@@ -480,6 +482,10 @@ function onEvent(e: SimEvent, at: Point | null): void {
     case 'dailyBonus':
       pushMoment({ kind: 'daily', coins: e.coins, feathers: e.feathers });
       break;
+    case 'lessonDone':
+      feedback.toast(`Crew Schooling: ${TRACKS[e.track].name} reached rank ${e.rank}. ${TRACKS[e.track].who} +${Math.round(SCHOOLING.perRank * e.rank * 100)}% faster, for good.`, 'celebrate', 5000);
+      audio.play('levelUp');
+      break;
     default:
       break;
   }
@@ -553,6 +559,16 @@ function checkDailyBonus(): void {
   claimDailyBonus(state, localDayKey(), runner.sink);
 }
 setInterval(checkDailyBonus, 60_000);
+
+/** Crew Schooling runs on real time: finish a lesson as soon as it's done. */
+function checkLesson(): void {
+  if (catchingUp) return;
+  if (finishLesson(state, Date.now(), runner.sink)) {
+    hud.set(snapshot(state));
+    save();
+  }
+}
+setInterval(checkLesson, 5_000);
 
 /**
  * Nudges: a toast (and the app-icon badge, where supported) when the next
@@ -634,6 +650,12 @@ const controls: GameControls = {
   buyDecoys(g) {
     const ok = buyDecoyBag(state, g, runner.sink);
     hud.set(snapshot(state));
+    return ok;
+  },
+  startLesson(t) {
+    const ok = startLesson(state, t, Date.now(), runner.sink);
+    hud.set(snapshot(state));
+    if (ok) save();
     return ok;
   },
   levelPlot(g, plot) {
@@ -937,6 +959,7 @@ async function startScene(host: HTMLElement): Promise<void> {
   }
   // After any offline catch-up has started, so the gift lands on top.
   setTimeout(checkDailyBonus, 1500);
+  setTimeout(checkLesson, 1200);
   // Shown once, even if the page reloads right after the fresh start.
   const NOTICE = 'duck-hunt-idle.freshStartNotice';
   try {

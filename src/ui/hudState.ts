@@ -7,6 +7,8 @@ import {
   type GroundId,
   type BotId, type HuntStage, type JobId, type ProblemKind,
 } from '../data/economy';
+import { SCHOOLING, TRACK_ORDER, type TrackId } from '../data/schooling';
+import { canStartLesson, lessonMs, lessonPrice, trackRank } from '../sim/schooling';
 import { CREW_TITLE, crewOf, RHYTHM, WORKSHOP_ORDER, type CrewId } from '../data/economy';
 import { rhythmSnag, rhythmTarget, type RhythmSnag } from '../sim/rhythm';
 import { currentGoal } from '../data/goals';
@@ -272,6 +274,11 @@ export interface HudSnapshot {
     skills: { id: TrainingId; status: TrainingStatus; affordable: boolean }[];
     /** Bonus lines for what the crew has learned. */
     effects: string[];
+  };
+  /** Crew Schooling: each role's permanent rank, the next lesson, and the one in session. */
+  schooling: {
+    tracks: { id: TrackId; rank: number; max: number; next: { minutes: number; price: Price; affordable: boolean } | null }[];
+    lesson: { track: TrackId; endsAt: number; startedAt: number } | null;
   };
   dog: {
     level: number;
@@ -749,6 +756,18 @@ export function snapshot(state: GameState): HudSnapshot {
     unlocks: Object.fromEntries(FEATURE_ORDER.map((f) => [f, state.unlocks[f] !== undefined])) as Record<FeatureId, boolean>,
     featureProgress: Object.fromEntries(FEATURE_ORDER.map((f) => [f, FEATURES[f].progress(state)])) as Record<FeatureId, [number, number]>,
     training: trainingSnap(state),
+    schooling: {
+      tracks: TRACK_ORDER.map((id) => {
+        const rank = trackRank(state, id);
+        return {
+          id,
+          rank,
+          max: SCHOOLING.maxRank,
+          next: rank >= SCHOOLING.maxRank ? null : { minutes: lessonMs(rank) / 60_000, price: lessonPrice(rank), affordable: canStartLesson(state, id) },
+        };
+      }),
+      lesson: state.schooling.lesson ? { ...state.schooling.lesson } : null,
+    },
     dog: {
       level: state.dog.level,
       max: DOG_MAX,

@@ -13,7 +13,7 @@ import { fireVolley } from './volley';
 import Decimal from 'break_infinity.js';
 import { BOT_ORDER, HUNT, type BotId, type GroundId } from '../data/economy';
 import { UPGRADE_ORDER, UPGRADES } from '../data/upgrades';
-import { groundOpen, acrePrice, botPrice, botPriceMult, buyAcre, buyBot, buyDecoyBag, canAfford, decoyBagPrice, levelPrice, levelUpBot, type Price, standPrice, buyStand } from './economy';
+import { groundOpen, acrePrice, botPrice, botPriceMult, buyAcre, buyBot, buyDecoyBag, canAfford, decoyBagPrice, type Price, standPrice, buyStand } from './economy';
 import type { SimEvent } from './events';
 import { doAction, canDo, fieldOpen, ground, type ActionJob } from './hunt';
 import { fixAll } from './problems';
@@ -26,6 +26,8 @@ import { buildLodge, buyRung, canBuildLodge, lodgeReady, nextLodge, rungPrice, r
 import { RUNG_ORDER, SPECIES_DRAW } from '../data/progression';
 import type { UpgradeId } from '../data/upgrades';
 import { cropsFor, type CropId } from '../data/crops';
+import { SCHOOLING, TRACK_ORDER } from '../data/schooling';
+import { finishLesson, lessonPrice, startLesson, trackRank } from './schooling';
 import { cropPrice, levelPlot, openPlots, plantCrop, plotLevelPrice, plotsOf } from './crops';
 import type { SpeciesId } from '../data/species';
 
@@ -167,10 +169,12 @@ function options(s: GameState): Option[] {
     if (carvingStatus(s, id) !== 'ready') continue;
     opts.push({ price: { coins: new Decimal(CARVINGS[id].coins), feathers: new Decimal(CARVINGS[id].feathers) }, buy: () => buyCarving(s, id, []) });
   }
-  // Tune-ups for the most-owned types, when they are cheap relative to the crew.
-  for (const id of BOT_ORDER) {
-    const b = s.bots[id];
-    if (b.owned >= 5) opts.push({ price: levelPrice(id, b.level), buy: () => levelUpBot(s, id) });
+  // Crew Schooling: keep a lesson going (real time ≈ sim time here), lowest rank first.
+  const now = s.elapsed * 1000;
+  finishLesson(s, now);
+  if (!s.schooling.lesson) {
+    const t = [...TRACK_ORDER].sort((a, b) => trackRank(s, a) - trackRank(s, b))[0]!;
+    if (trackRank(s, t) < SCHOOLING.maxRank) opts.push({ price: lessonPrice(trackRank(s, t)), buy: () => startLesson(s, t, now) });
   }
   return opts;
 }

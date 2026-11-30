@@ -83,6 +83,7 @@ export function App({ hud: hudStore, prefs: prefsStore, controls, onPrefs, onSce
   const activeFeature = TAB_FEATURE[tab];
   const activeOpen = isOpen(tab);
   const botsAlert = BOT_ORDER.some((id) => hud.bots[id].revealed && hud.bots[id].affordable);
+  const trainingAlert = !hud.schooling.lesson && hud.schooling.tracks.some((t) => t.next?.affordable);
   const upgradesAlert = hud.acreAffordable || hud.upgrades.some((u) => u.revealed && u.affordable);
   const n = prefs.notation;
   const ground = hud.grounds.find((g) => g.id === prefs.ground)?.open ? prefs.ground : 'marsh';
@@ -215,7 +216,7 @@ export function App({ hud: hudStore, prefs: prefsStore, controls, onPrefs, onSce
       <nav class="dock" role="tablist" aria-label="Lodge menus">
         {TABS.map((t) => {
           const legacyAlert = hud.season.starsNow >= 1 || hud.legacy.perks.some((p) => p.canBuy);
-          const alert = (t.id === 'bots' && botsAlert) || (t.id === 'upgrades' && upgradesAlert) || (t.id === 'legacy' && legacyAlert) || (t.id === 'marsh' && !!hud.lodge.next?.affordable);
+          const alert = (t.id === 'bots' && botsAlert) || (t.id === 'upgrades' && upgradesAlert) || (t.id === 'workflows' && trainingAlert) || (t.id === 'legacy' && legacyAlert) || (t.id === 'marsh' && !!hud.lodge.next?.affordable);
           const on = sheetOpen && t.id === tab;
           return (
             <button

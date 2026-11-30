@@ -1,3 +1,4 @@
+import type { TrackId } from '../data/schooling';
 import type { SpecialDayId } from '../data/days';
 import type { GroundId } from '../data/economy';
 /** Events from grounds other than the marsh carry their ground. */
@@ -58,6 +59,8 @@ export type SimEvent =
   | { type: 'featureUnlocked'; feature: FeatureId }
   | { type: 'lodgeBuilt'; level: number }
   | { type: 'decoysBought'; ground: GroundId; decoys: number }
+  | { type: 'lessonStarted'; track: TrackId }
+  | { type: 'lessonDone'; track: TrackId; rank: number }
   | { type: 'cropPlanted'; plot: number; crop: CropId; ground?: OtherGround }
   | { type: 'planEarned'; bot: BotId }
   | { type: 'rungBuilt'; rung: RungId }

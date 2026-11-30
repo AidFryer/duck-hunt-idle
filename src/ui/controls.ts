@@ -2,6 +2,7 @@ import type { BreedId } from '../data/crew';
 import type { CarvingId } from '../data/carvings';
 import type { DayPhaseId } from '../data/dayCycle';
 import type { BotId, GroundId, HuntStage, Slot } from '../data/economy';
+import type { TrackId } from '../data/schooling';
 import type { Notation } from '../util/format';
 import type { UpgradeId } from '../data/upgrades';
 import type { TrainingId } from '../data/training';
@@ -51,6 +52,8 @@ export interface GameControls {
   /** Fish a drifting decoy out of the water (a small gift). */
   claimDrifter(): boolean;
   plantCrop(g: GroundId, plot: number, crop: CropId): boolean;
+  /** Start a Crew Schooling lesson (one at a time; runs on real time). */
+  startLesson(t: TrackId): boolean;
   /** Work a plot up one level (any ground). */
   levelPlot(g: GroundId, plot: number): boolean;
   buyDecoys(g: GroundId): boolean;
