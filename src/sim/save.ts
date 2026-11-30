@@ -255,6 +255,20 @@ const MIGRATIONS: Record<number, (s: Json) => Json> = {
       version: 29,
     };
   },
+  // v30: every ground has food plots that work the same way. Each old
+  // timber/field/bay plot level becomes that ground's first plot, with its crop.
+  29: (s) => {
+    const far = ((s.farPlots as Json) ?? {}) as Record<string, number>;
+    const crop: Record<string, string> = { timber: 'acorns', field: 'winterRye', bay: 'seaLettuce' };
+    const groundPlots: Record<string, { crop: string | null; growth: number; level: number }[]> = {};
+    for (const g of ['timber', 'field', 'bay']) {
+      const lvl = Math.max(0, Math.floor(far[g] ?? 0));
+      groundPlots[g] = [lvl > 0 ? { crop: crop[g]!, growth: 1, level: lvl } : { crop: null, growth: 0, level: 0 }, { crop: null, growth: 0, level: 0 }];
+    }
+    const out: Json = { ...s, groundPlots, version: 30 };
+    delete out.farPlots;
+    return out;
+  },
 };
 
 const DECIMAL_PATHS: [keyof GameState, string][] = [

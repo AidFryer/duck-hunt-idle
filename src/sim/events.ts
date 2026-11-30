@@ -58,7 +58,7 @@ export type SimEvent =
   | { type: 'featureUnlocked'; feature: FeatureId }
   | { type: 'lodgeBuilt'; level: number }
   | { type: 'decoysBought'; ground: GroundId; decoys: number }
-  | { type: 'cropPlanted'; plot: number; crop: CropId }
+  | { type: 'cropPlanted'; plot: number; crop: CropId; ground?: OtherGround }
   | { type: 'planEarned'; bot: BotId }
   | { type: 'rungBuilt'; rung: RungId }
   | { type: 'dailyBonus'; coins: number; feathers: number }

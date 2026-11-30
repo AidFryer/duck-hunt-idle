@@ -1,61 +1,83 @@
 import { legacyFx } from './prestige';
 import Decimal from 'break_infinity.js';
-import { CROP_DRAW_GROWTH, CROP_GROW_SECONDS, CROPS, FAR_PLOTS, PLOT_LEVELS, plotCount, type CropId, type FarPlotGround } from '../data/crops';
+import { CROP_DRAW_GROWTH, CROP_GROW_SECONDS, CROPS, FAR_PLOT_COUNT, PLOT_LEVELS, PLOT_PRICE, plotCount, type CropId } from '../data/crops';
+import type { GroundId } from '../data/economy';
 import { groundOpen } from './economy';
 import type { SpeciesId } from '../data/species';
 import type { Price } from './economy';
 import type { EventSink } from './events';
-import type { GameState } from './state';
+import type { GameState, PlotState } from './state';
+
+/**
+ * Food plots work the same on every ground: plant a crop (level 1), it grows
+ * in, and each level after that draws more flocks to that ground only.
+ */
+
+/** A ground's plots (the marsh's live in `state.plots`). */
+export function plotsOf(state: GameState, g: GroundId): PlotState[] {
+  return g === 'marsh' ? state.plots : state.groundPlots[g];
+}
+
+/** How many plots are open on a ground right now. */
+export function openPlots(state: GameState, g: GroundId): number {
+  if (g === 'marsh') return plotCount(state.lodge);
+  return groundOpen(state, g) ? FAR_PLOT_COUNT : 0;
+}
 
 export function cropPrice(crop: CropId, plot: number): Price {
   const d = CROPS[crop];
   return { coins: new Decimal(d.coins * (plot + 1)), feathers: new Decimal(d.feathers * (plot + 1)) };
 }
 
-export function canPlant(state: GameState, plot: number, crop: CropId): boolean {
-  if (plot < 0 || plot >= plotCount(state.lodge)) return false;
-  if (!CROPS[crop].flyways.includes(state.flyway)) return false;
-  if (state.plots[plot]?.crop === crop) return false;
+export function canPlant(state: GameState, g: GroundId, plot: number, crop: CropId): boolean {
+  if (plot < 0 || plot >= openPlots(state, g)) return false;
+  const d = CROPS[crop];
+  if (d.ground !== g || !d.flyways.includes(state.flyway)) return false;
+  if (plotsOf(state, g)[plot]?.crop === crop) return false;
   const p = cropPrice(crop, plot);
   return state.currencies.coins.gte(p.coins) && state.currencies.feathers.gte(p.feathers);
 }
 
-/** Plant (or replant) a plot. The new crop starts growing from scratch. */
-export function plantCrop(state: GameState, plot: number, crop: CropId, events?: EventSink): boolean {
-  if (!canPlant(state, plot, crop)) return false;
+/** Plant (or replant) a plot. The new crop starts growing from scratch; the plot keeps its level. */
+export function plantCrop(state: GameState, g: GroundId, plot: number, crop: CropId, events?: EventSink): boolean {
+  if (!canPlant(state, g, plot, crop)) return false;
   const p = cropPrice(crop, plot);
   state.currencies.coins = state.currencies.coins.sub(p.coins);
   state.currencies.feathers = state.currencies.feathers.sub(p.feathers);
-  // The plot keeps its level; a brand-new plot starts at level 1.
-  state.plots[plot] = { crop, growth: 0, level: Math.max(1, state.plots[plot]?.level ?? 0) };
-  events?.push({ type: 'cropPlanted', plot, crop });
+  const list = plotsOf(state, g);
+  list[plot] = { crop, growth: 0, level: Math.max(1, list[plot]?.level ?? 0) };
+  events?.push({ type: 'cropPlanted', plot, crop, ...(g === 'marsh' ? {} : { ground: g }) });
   return true;
 }
 
 export function stepCrops(state: GameState, dt: number): void {
-  for (const p of state.plots) if (p.crop && p.growth < 1) p.growth = Math.min(1, p.growth + dt / CROP_GROW_SECONDS);
+  for (const g of ['marsh', 'timber', 'field', 'bay'] as const) {
+    for (const p of plotsOf(state, g)) if (p.crop && p.growth < 1) p.growth = Math.min(1, p.growth + dt / CROP_GROW_SECONDS);
+  }
 }
 
-/** Crops in plots that still exist (a crop from another flyway goes fallow). */
-function growing(state: GameState): { crop: CropId; growth: number; level: number }[] {
-  const n = plotCount(state.lodge);
+/** Crops in a ground's open plots (a marsh crop from another flyway goes fallow). */
+function growing(state: GameState, g: GroundId): { crop: CropId; growth: number; level: number }[] {
+  const n = openPlots(state, g);
   const out: { crop: CropId; growth: number; level: number }[] = [];
-  state.plots.forEach((p, i) => {
-    if (i < n && p.crop && CROPS[p.crop].flyways.includes(state.flyway)) out.push({ crop: p.crop, growth: p.growth, level: p.level });
+  plotsOf(state, g).forEach((p, i) => {
+    if (i < n && p.crop && CROPS[p.crop].ground === g && CROPS[p.crop].flyways.includes(state.flyway)) out.push({ crop: p.crop, growth: p.growth, level: p.level });
   });
   return out;
 }
 
-export function cropFlockRate(state: GameState): number {
+/** × flocks on a ground from its plots. */
+export function cropFlockRate(state: GameState, g: GroundId = 'marsh'): number {
   let m = 1;
   const k = legacyFx(state).crops;
-  for (const p of growing(state)) m *= (1 + (CROPS[p.crop].flockRate - 1) * p.growth * k) * plotLevelMult(p.level);
+  for (const p of growing(state, g)) m *= (1 + (CROPS[p.crop].flockRate - 1) * p.growth * k) * plotLevelMult(p.level);
   return m;
 }
 
-export function cropFlockSize(state: GameState): number {
+/** + birds per flock on a ground from its plots. */
+export function cropFlockSize(state: GameState, g: GroundId = 'marsh'): number {
   let n = 0;
-  for (const p of growing(state)) n += CROPS[p.crop].flockSize * p.growth + Math.floor(p.level / PLOT_LEVELS.birdsEvery);
+  for (const p of growing(state, g)) n += CROPS[p.crop].flockSize * p.growth + Math.floor(p.level / PLOT_LEVELS.birdsEvery);
   return n;
 }
 
@@ -64,82 +86,48 @@ export function plotLevelMult(level: number): number {
   return Math.pow(PLOT_LEVELS.flockRateGrowth, Math.max(0, level - 1));
 }
 
-/** How much one plot lifts marsh flocks right now (1.3 = +30%). */
-export function plotFlockRate(state: GameState, plot: number): number {
-  const p = state.plots[plot];
-  if (!p?.crop || plot >= plotCount(state.lodge) || !CROPS[p.crop].flyways.includes(state.flyway)) return 1;
+/** How much one plot lifts its ground's flocks right now (1.3 = +30%). */
+export function plotFlockRate(state: GameState, g: GroundId, plot: number): number {
+  const p = plotsOf(state, g)[plot];
+  if (!p?.crop || plot >= openPlots(state, g) || !CROPS[p.crop].flyways.includes(state.flyway)) return 1;
   return (1 + (CROPS[p.crop].flockRate - 1) * p.growth * legacyFx(state).crops) * plotLevelMult(p.level);
 }
 
 // ---------------------------------------------------------------- plot levels
 
-/** Price of the next level for a marsh plot. */
-export function plotLevelPrice(plot: number, level: number): Price {
-  const k = (plot + 1) * (plot + 1) * Math.pow(PLOT_LEVELS.costGrowth, Math.max(0, level - 1));
+/** Price of the next level for a plot (the same curve everywhere, scaled per ground). */
+export function plotLevelPrice(g: GroundId, plot: number, level: number): Price {
+  const k = PLOT_PRICE[g] * (plot + 1) * (plot + 1) * Math.pow(PLOT_LEVELS.costGrowth, Math.max(0, level - 1));
   return { coins: new Decimal(PLOT_LEVELS.costCoins * k).floor(), feathers: new Decimal(PLOT_LEVELS.costFeathers * k).floor() };
 }
 
-export function canLevelPlot(state: GameState, plot: number): boolean {
-  const p = state.plots[plot];
-  if (!p?.crop || plot >= plotCount(state.lodge)) return false;
-  const price = plotLevelPrice(plot, p.level);
+export function canLevelPlot(state: GameState, g: GroundId, plot: number): boolean {
+  const p = plotsOf(state, g)[plot];
+  if (!p?.crop || plot >= openPlots(state, g)) return false;
+  const price = plotLevelPrice(g, plot, p.level);
   return state.currencies.coins.gte(price.coins) && state.currencies.feathers.gte(price.feathers);
 }
 
-export function levelPlot(state: GameState, plot: number): boolean {
-  if (!canLevelPlot(state, plot)) return false;
-  const p = state.plots[plot]!;
-  const price = plotLevelPrice(plot, p.level);
+export function levelPlot(state: GameState, g: GroundId, plot: number): boolean {
+  if (!canLevelPlot(state, g, plot)) return false;
+  const p = plotsOf(state, g)[plot]!;
+  const price = plotLevelPrice(g, plot, p.level);
   state.currencies.coins = state.currencies.coins.sub(price.coins);
   state.currencies.feathers = state.currencies.feathers.sub(price.feathers);
   p.level += 1;
   return true;
 }
 
-// ---------------------------------------------------------------- the other grounds' plots
-
-/** Price of the next level of a far ground's plot (level 0 → 1 plants it). */
-export function farPlotPrice(g: FarPlotGround, level: number): Price {
-  const d = FAR_PLOTS[g];
-  const k = Math.pow(d.costGrowth, level);
-  return { coins: new Decimal(d.coins * k).floor(), feathers: new Decimal(d.feathers * k).floor() };
-}
-
-export function canLevelFarPlot(state: GameState, g: FarPlotGround): boolean {
-  if (!groundOpen(state, g)) return false;
-  const price = farPlotPrice(g, state.farPlots[g]);
-  return state.currencies.coins.gte(price.coins) && state.currencies.feathers.gte(price.feathers);
-}
-
-export function levelFarPlot(state: GameState, g: FarPlotGround): boolean {
-  if (!canLevelFarPlot(state, g)) return false;
-  const price = farPlotPrice(g, state.farPlots[g]);
-  state.currencies.coins = state.currencies.coins.sub(price.coins);
-  state.currencies.feathers = state.currencies.feathers.sub(price.feathers);
-  state.farPlots[g] += 1;
-  return true;
-}
-
-/** × that ground's flocks from its plot. */
-export function farPlotFlockRate(state: GameState, g: FarPlotGround): number {
-  return Math.pow(FAR_PLOTS[g].flockRateGrowth, state.farPlots[g]);
-}
-
-/** + birds per flock on that ground from its plot. */
-export function farPlotFlockSize(state: GameState, g: FarPlotGround): number {
-  return Math.floor(state.farPlots[g] / PLOT_LEVELS.birdsEvery);
-}
-
-export function cropSpeciesMult(state: GameState, id: SpeciesId): number {
+export function cropSpeciesMult(state: GameState, id: SpeciesId, g: GroundId = 'marsh'): number {
   let m = 1;
-  for (const p of growing(state)) {
+  for (const p of growing(state, g)) {
     const k = CROPS[p.crop].species[id];
     if (k) m *= 1 + (k - 1) * p.growth * legacyFx(state).crops;
   }
   return m;
 }
 
-/** Is one of these crops grown in enough to draw its birds? */
+/** Is one of these crops grown in enough (on its own ground) to draw its birds? */
 export function cropGrown(state: GameState, crops: readonly CropId[]): boolean {
-  return growing(state).some((p) => crops.includes(p.crop) && p.growth >= CROP_DRAW_GROWTH);
+  return (['marsh', 'timber', 'field', 'bay'] as const).some((g) => growing(state, g).some((p) => crops.includes(p.crop) && p.growth >= CROP_DRAW_GROWTH));
 }

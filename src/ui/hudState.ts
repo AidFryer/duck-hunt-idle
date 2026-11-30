@@ -1,4 +1,4 @@
-import { acreGain, botGain, calibrate, decoyGain, farPlotGain, groundBirdsNow, groundBirdsPerMinute, plotGain, standGain, upgradeGain } from '../sim/estimate';
+import { acreGain, botGain, calibrate, decoyGain, groundBirdsNow, groundBirdsPerMinute, plotGain, standGain, upgradeGain } from '../sim/estimate';
 import type { SpecialDayId } from '../data/days';
 import Decimal from 'break_infinity.js';
 import type { DayPhaseId } from '../data/dayCycle';
@@ -42,8 +42,8 @@ import { assigned, contribution, jobRate, stuck } from '../sim/jobs';
 import { successRate, throughput } from '../sim/metrics';
 import { foremanCapacity, retryChance, retryDelay } from '../sim/problems';
 import type { GameState, Problem } from '../sim/state';
-import { CROPS, cropsFor, FAR_PLOT_ORDER, FAR_PLOTS, plotCount, type CropId, type FarPlotGround } from '../data/crops';
-import { canLevelFarPlot, canLevelPlot, canPlant, cropPrice, farPlotFlockRate, farPlotPrice, plotFlockRate, plotLevelPrice } from '../sim/crops';
+import { CROPS, cropsFor, plotCount, type CropId } from '../data/crops';
+import { canLevelPlot, canPlant, cropPrice, openPlots, plotFlockRate, plotLevelPrice, plotsOf } from '../sim/crops';
 import { COUNTER_LABEL, PLANS, RUNGS, SPECIES_DRAW, ladderFor, type CounterId, type Draw, type RungId } from '../data/progression';
 import { canBuildLodge, counter, lodgeDef, lodgeReady, nextLodge, rungPrice, rungReady, speciesAvailable, speciesNeeds } from '../sim/progression';
 
@@ -73,6 +73,25 @@ export interface PlanSnapshot {
   open: boolean;
   lodgeName: string;
   req: Req;
+}
+
+export interface PlotSnapshot {
+  crop: CropId | null;
+  growth: number;
+  level: number;
+  /** This plot's lift on its ground's flocks (1.3 = +30%). */
+  flocks: number;
+  levelPrice: Price;
+  levelAffordable: boolean;
+  gain: number;
+  options: { crop: CropId; price: Price; affordable: boolean; birds: { id: SpeciesId; name: string; found: boolean }[] }[];
+}
+
+export interface PlotsSnapshot {
+  open: number;
+  /** Lodge that opens the next marsh plot (null when none is coming). */
+  nextLodgeName: string | null;
+  list: PlotSnapshot[];
 }
 
 export interface LodgeSnapshot {
@@ -242,24 +261,8 @@ export interface HudSnapshot {
   bestBuy: string | null;
   /** Every hunting ground, open or not, in the order they open. */
   grounds: { id: GroundId; name: string; open: boolean; lodgeName: string }[];
-  plots: {
-    open: number;
-    /** Lodge that opens the next plot (null when all four are open). */
-    nextLodgeName: string | null;
-    list: {
-      crop: CropId | null;
-      growth: number;
-      level: number;
-      /** This plot's lift on marsh flocks (1.3 = +30%). */
-      flocks: number;
-      levelPrice: Price;
-      levelAffordable: boolean;
-      gain: number;
-      options: { crop: CropId; price: Price; affordable: boolean; birds: { id: SpeciesId; name: string; found: boolean }[] }[];
-    }[];
-    /** The timber, goose field and bay plots. */
-    far: { g: FarPlotGround; name: string; open: boolean; level: number; flocks: number; price: Price; affordable: boolean; gain: number }[];
-  };
+  /** Food plots on each ground (the same rules everywhere; each lifts only its own ground). */
+  plots: Record<GroundId, PlotsSnapshot>;
   plans: Record<BotId, PlanSnapshot>;
   ladder: Record<BotId, RungSnapshot[]>;
   offlineHours: number;
@@ -398,6 +401,24 @@ function lodgeSnap(state: GameState): LodgeSnapshot {
 }
 
 /** "Plans for the Flooded Timber crew: Cypress Caller, Stump Blind, Timber Pup." for each crew whose plans open at a lodge level. */
+function plotsSnap(state: GameState, g: GroundId): PlotsSnapshot {
+  const open = openPlots(state, g);
+  return {
+    open,
+    nextLodgeName: g === 'marsh' && plotCount(state.lodge) < 4 ? lodgeDef(Math.max(2, state.lodge + 1)).name : null,
+    list: plotsOf(state, g).slice(0, open).map((p, i) => ({
+      crop: p.crop,
+      growth: p.growth,
+      level: p.level,
+      flocks: plotFlockRate(state, g, i),
+      levelPrice: plotLevelPrice(g, i, p.level),
+      levelAffordable: canLevelPlot(state, g, i),
+      gain: p.crop ? plotGain(state, g, i) : 0,
+      options: cropsFor(state.flyway, g).map((c) => ({ crop: c, price: cropPrice(c, i), affordable: canPlant(state, g, i, c), birds: cropBirds(state, c) })),
+    })),
+  };
+}
+
 function withDock(state: GameState): number {
   const was = state.upgrades.guestDock ?? 0;
   state.upgrades.guestDock = was + 1;
@@ -721,30 +742,7 @@ export function snapshot(state: GameState): HudSnapshot {
       bay: spreadSnap(state, 'bay'),
     },
     grounds: GROUND_ORDER.map((id) => ({ id, name: GROUND_NAMES[id], open: groundOpen(state, id), lodgeName: lodgeDef(GROUND_LODGE[id]).name })),
-    plots: {
-      open: plotCount(state.lodge),
-      nextLodgeName: plotCount(state.lodge) < 4 ? lodgeDef(Math.max(2, state.lodge + 1)).name : null,
-      list: state.plots.slice(0, plotCount(state.lodge)).map((p, i) => ({
-        crop: p.crop,
-        growth: p.growth,
-        level: p.level,
-        flocks: plotFlockRate(state, i),
-        levelPrice: plotLevelPrice(i, p.level),
-        levelAffordable: canLevelPlot(state, i),
-        gain: p.crop ? plotGain(state, i) : 0,
-        options: cropsFor(state.flyway).map((c) => ({ crop: c, price: cropPrice(c, i), affordable: canPlant(state, i, c), birds: cropBirds(state, c) })),
-      })),
-      far: FAR_PLOT_ORDER.map((g) => ({
-        g,
-        name: FAR_PLOTS[g].name,
-        open: groundOpen(state, g),
-        level: state.farPlots[g],
-        flocks: farPlotFlockRate(state, g),
-        price: farPlotPrice(g, state.farPlots[g]),
-        affordable: canLevelFarPlot(state, g),
-        gain: groundOpen(state, g) ? farPlotGain(state, g) : 0,
-      })),
-    },
+    plots: Object.fromEntries(GROUND_ORDER.map((g) => [g, plotsSnap(state, g)])) as Record<GroundId, PlotsSnapshot>,
     plans: Object.fromEntries(BOT_ORDER.map((id) => [id, planSnap(state, id)])) as Record<BotId, PlanSnapshot>,
     ladder: Object.fromEntries(BOT_ORDER.map((id) => [id, ladderFor(id).map((r) => rungSnap(state, r.id))])) as Record<BotId, RungSnapshot[]>,
     offlineHours: offlineCapSeconds(state) / 3600,
@@ -888,15 +886,12 @@ function buyGuide(state: GameState, bots: Record<BotId, BotSnapshot>, acrePrice:
     options.push({ key: `decoys:${g}`, gain: decoyGain(state, g), coins: dp.coins.toNumber(), label: g === 'marsh' ? 'Decoys' : `${GROUND_NAMES[g]} decoys`, price: dp });
   }
   if (state.unlocks.upgrades !== undefined) options.push({ key: 'acre', gain: acre, coins: acrePrice.coins.toNumber(), label: 'Wetland Acre', price: acrePrice });
-  state.plots.slice(0, plotCount(state.lodge)).forEach((p, i) => {
-    if (!p.crop) return;
-    const price = plotLevelPrice(i, p.level);
-    options.push({ key: `plot:${i}`, gain: plotGain(state, i), coins: price.coins.toNumber(), label: CROPS[p.crop].name, price });
-  });
-  for (const g of FAR_PLOT_ORDER) {
-    if (!groundOpen(state, g)) continue;
-    const price = farPlotPrice(g, state.farPlots[g]);
-    options.push({ key: `farPlot:${g}`, gain: farPlotGain(state, g), coins: price.coins.toNumber(), label: FAR_PLOTS[g].name, price });
+  for (const g of GROUND_ORDER) {
+    plotsOf(state, g).slice(0, openPlots(state, g)).forEach((p, i) => {
+      if (!p.crop) return;
+      const price = plotLevelPrice(g, i, p.level);
+      options.push({ key: `plot:${g}:${i}`, gain: plotGain(state, g, i), coins: price.coins.toNumber(), label: CROPS[p.crop].name, price });
+    });
   }
   let best: string | null = null;
   let bestValue = 0;

@@ -36,7 +36,7 @@ import { claimDrifter, drifterReady } from './sim/drifter';
 import { MarshScene } from './render/MarshScene';
 import { claimGuest } from './sim/guests';
 import { CARVINGS } from './data/carvings';
-import { levelFarPlot, levelPlot, plantCrop } from './sim/crops';
+import { levelPlot, plantCrop } from './sim/crops';
 import { claimDailyBonus, localDayKey } from './sim/daily';
 import type { TapTarget } from './render/MarshScene';
 import type { HuntStage } from './data/economy';
@@ -636,18 +636,13 @@ const controls: GameControls = {
     hud.set(snapshot(state));
     return ok;
   },
-  levelPlot(plot) {
-    const ok = levelPlot(state, plot);
+  levelPlot(g, plot) {
+    const ok = levelPlot(state, g, plot);
     hud.set(snapshot(state));
     return ok;
   },
-  levelFarPlot(g) {
-    const ok = levelFarPlot(state, g);
-    hud.set(snapshot(state));
-    return ok;
-  },
-  plantCrop(plot, crop) {
-    const ok = plantCrop(state, plot, crop, runner.sink);
+  plantCrop(g, plot, crop) {
+    const ok = plantCrop(state, g, plot, crop, runner.sink);
     hud.set(snapshot(state));
     return ok;
   },

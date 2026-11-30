@@ -1,9 +1,9 @@
 import { ACRES, BOT_ORDER, BOTS, GROUND_ORDER, SCOUT, type BotId, type GroundId, type JobId } from '../data/economy';
 import { FLYWAYS } from '../data/flyways';
 import type { UpgradeId } from '../data/upgrades';
-import type { FarPlotGround } from '../data/crops';
 import { extraFlockSize, flockDraw, GROUND_PARAMS, groundOpen, shotFraction } from './economy';
 import { jobRate } from './jobs';
+import { plotsOf } from './crops';
 import type { GameState } from './state';
 
 /** A typical hour's duck activity (the day's average, roughly). */
@@ -77,8 +77,7 @@ function shapeKey(state: GameState): string {
   }
   for (const [u, n] of Object.entries(state.upgrades)) k += `${u[0]}${n}`;
   k += `|${Object.keys(state.rungs).length}|${Object.keys(state.training).length}|${state.environment.weather}|`;
-  for (const p of state.plots) k += `${p.crop ?? '-'}${p.level},`;
-  k += `${state.farPlots.timber},${state.farPlots.field},${state.farPlots.bay}`;
+  for (const p of [...state.plots, ...state.groundPlots.timber, ...state.groundPlots.field, ...state.groundPlots.bay]) k += `${p.crop ?? '-'}${p.level},`;
   return k;
 }
 
@@ -147,21 +146,12 @@ export function acreGain(state: GameState): number {
   }));
 }
 
-export function plotGain(state: GameState, plot: number): number {
-  return remember(`plot:${plot}`, state, () => gainFrom(state, () => {
-    const p = state.plots[plot]!;
+export function plotGain(state: GameState, g: GroundId, plot: number): number {
+  return remember(`plot:${g}:${plot}`, state, () => gainFrom(state, () => {
+    const p = plotsOf(state, g)[plot]!;
     p.level += 1;
     return () => {
       p.level -= 1;
-    };
-  }));
-}
-
-export function farPlotGain(state: GameState, g: FarPlotGround): number {
-  return remember(`farPlot:${g}`, state, () => gainFrom(state, () => {
-    state.farPlots[g] += 1;
-    return () => {
-      state.farPlots[g] -= 1;
     };
   }));
 }

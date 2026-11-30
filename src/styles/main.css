@@ -5291,3 +5291,8 @@ img { object-fit: contain; max-width: 100%; }
 .ws-row__text > span:first-of-type { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* "+N birds" over a shot on a busy marsh: a soft dark pill so it reads on any sky. */
 .floater--tally { padding: 2px 9px; border-radius: 999px; background: rgba(35, 28, 22, 0.55); color: #fff6e2; font-size: 13px; font-weight: 800; text-shadow: none; }
+/* Food plots inside each ground's section: one label saying where they work. */
+.plots { display: grid; gap: 6px; margin-bottom: 10px; }
+.plot-label { margin: 0 2px; font-size: 13px; color: var(--ui-textSoft); }
+.plot-label strong { color: var(--ui-text); }
+.plot-label__hint { display: block; font-size: 12px; margin-top: 1px; }

@@ -41,7 +41,7 @@ export function speciesWeights(state: GameState, hour: number, g: GroundId = 'ma
     if (id === 'kingEider' && state.legacy.perks.legendHunter) v *= 3;
     if (d.rarity === 'legendary') v *= legacyFx(state).legendary;
     v *= FLYWAYS[state.flyway].species[id] ?? 1;
-    v *= cropSpeciesMult(state, id);
+    v *= cropSpeciesMult(state, id, g);
     v *= (carv[id] ?? 1) * (stage.species[id] ?? 1);
     for (const [u, mods] of Object.entries(UPGRADE_SPECIES)) {
       const k = mods?.[id];

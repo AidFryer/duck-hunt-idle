@@ -210,12 +210,12 @@ describe('food plots', () => {
     const s = opened(createInitialState(12));
     s.currencies.coins = new Decimal(1e6);
     s.currencies.feathers = new Decimal(1e6);
-    expect(plantCrop(s, 0, 'corn')).toBe(false); // corn is a Central crop
-    expect(plantCrop(s, 0, 'millet')).toBe(true);
+    expect(plantCrop(s, 'marsh', 0, 'corn')).toBe(false); // corn is a Central crop
+    expect(plantCrop(s, 'marsh', 0, 'millet')).toBe(true);
     expect(speciesWeights(s, 10).gadwall).toBe(0); // not grown in yet
     advance(s, 120, 0.5, []);
     expect(speciesWeights(s, 10).gadwall).toBeGreaterThan(0);
     s.flyway = 'central';
-    expect(plantCrop(s, 1, 'corn')).toBe(true);
+    expect(plantCrop(s, 'marsh', 1, 'corn')).toBe(true);
   });
 });

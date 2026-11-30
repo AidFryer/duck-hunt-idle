@@ -1,10 +1,10 @@
-import { ACRES, STANDS } from '../../data/economy';
+import { ACRES, STANDS, type GroundId } from '../../data/economy';
 import { useState } from 'preact/hooks';
-import { CROPS, FAR_PLOTS, PLOT_LEVELS, type FarPlotGround } from '../../data/crops';
+import { CROPS, PLOT_LEVELS } from '../../data/crops';
 import { UPGRADES } from '../../data/upgrades';
 import { formatNumber, type Notation } from '../../util/format';
 import type { GameControls } from '../controls';
-import type { HudSnapshot } from '../hudState';
+import type { HudSnapshot, PlotSnapshot } from '../hudState';
 import { gainText } from './BotsTab';
 import { BuyButton, Finished, JumpChips, Row, RowNote, SectionHead, type Tone } from './Kit';
 import type { IconName } from '../tabs';
@@ -35,24 +35,21 @@ export function UpgradesTab({ hud, controls, notation }: { hud: HudSnapshot; con
   const notDone = (list: Up[]) => list.filter((u) => u.level < u.max);
   const done = [...open, ...field, ...far.flatMap((f) => f.ups)].filter((u) => u.level >= u.max);
   const jumps = [
-    { key: 'plots', label: 'Plots' },
     { key: 'marsh', label: 'Marsh' },
     ...(far[0]!.open ? [{ key: 'timber', label: 'Timber' }] : []),
     ...(hud.field.open ? [{ key: 'field', label: 'Goose Field' }] : []),
     ...(far[1]!.open ? [{ key: 'bay', label: 'Bay' }] : []),
   ];
-  const groundSection = (key: string, title: string, children: preact.ComponentChildren, hint?: preact.ComponentChildren) => (
+  const groundSection = (key: GroundId, title: string, children: preact.ComponentChildren, hint?: preact.ComponentChildren) => (
     <section id={`land-${key}`} class="jump-target land-section">
       <SectionHead icon={LAND_ICON[key]![0]} tone={LAND_ICON[key]![1]} title={title} note={hint} />
+      <FoodPlots hud={hud} g={key} controls={controls} notation={notation} />
       <ul class="up-list">{children}</ul>
     </section>
   );
   return (
     <div class="tab-body upgrades-tab">
-      {hud.plots.open > 0 && <JumpChips prefix="land" items={jumps} />}
-      <div id="land-plots" class="jump-target">
-        <FoodPlots hud={hud} controls={controls} notation={notation} />
-      </div>
+      {jumps.length > 1 && <JumpChips prefix="land" items={jumps} />}
 
       {groundSection('marsh', 'The Marsh', (
         <>
@@ -69,7 +66,6 @@ export function UpgradesTab({ hud, controls, notation }: { hud: HudSnapshot; con
 
       {far[0]!.open && groundSection('timber', far[0]!.name, (
         <>
-          <FarPlotRow hud={hud} g="timber" controls={controls} notation={notation} />
           <Row
             title={<>Flooded Stands{hud.bestBuy === 'stand' && <span class="best-buy">Best buy</span>}</>}
             tag={hud.stands.count}
@@ -82,14 +78,12 @@ export function UpgradesTab({ hud, controls, notation }: { hud: HudSnapshot; con
 
       {hud.field.open && groundSection('field', 'Goose Field', (
         <>
-          <FarPlotRow hud={hud} g="field" controls={controls} notation={notation} />
           {notDone(field).map(up)}
         </>
       ))}
 
       {far[1]!.open && groundSection('bay', far[1]!.name, (
         <>
-          <FarPlotRow hud={hud} g="bay" controls={controls} notation={notation} />
           {notDone(far[1]!.ups).map(up)}
         </>
       ))}
@@ -115,20 +109,23 @@ function UpRow({ u, controls, notation, offline, rep }: { u: Up; controls: GameC
 }
 
 /** Food plots: the crop picks which birds come; levels draw more flocks. */
-function FoodPlots({ hud, controls, notation }: { hud: HudSnapshot; controls: GameControls; notation: Notation }) {
-  const p = hud.plots;
+function FoodPlots({ hud, g, controls, notation }: { hud: HudSnapshot; g: GroundId; controls: GameControls; notation: Notation }) {
+  const p = hud.plots[g];
   const [picking, setPicking] = useState<number | null>(null);
   if (p.open === 0) {
+    if (g !== 'marsh') return null;
     return (
-      <section class="spread-card is-locked">
-        <h4>Food plots</h4>
-        <p>Plant crops on the far bank to bring new ducks. Your first plot opens with the {p.nextLodgeName ?? "Trapper's Cabin"}.</p>
-      </section>
+      <ul class="up-list plots">
+        <Row cls="is-locked" title="Food plots" sub={`Plant crops to bring new ducks. Your first plot opens with the ${p.nextLodgeName ?? "Trapper's Cabin"}.`} />
+      </ul>
     );
   }
   return (
-    <section class="plots" aria-label="Food plots">
-      <SectionHead icon="sun" tone="field" title="Food plots" note={`The crop decides which birds come. Each level draws more flocks to the marsh, and every ${PLOT_LEVELS.birdsEvery} levels makes flocks bigger.`} />
+    <div class="plots" aria-label={`Food plots: ${PLOT_WHERE[g]}`}>
+      <p class="plot-label">
+        <strong>Food plots</strong> · lift {PLOT_WHERE[g]} only
+        <span class="plot-label__hint">The crop decides which birds come; each level brings more flocks, and every {PLOT_LEVELS.birdsEvery} levels bigger ones.</span>
+      </p>
       <ul class="up-list">
         {p.list.map((plot, i) => {
           const open = picking === i || !plot.crop;
@@ -139,7 +136,7 @@ function FoodPlots({ hud, controls, notation }: { hud: HudSnapshot; controls: Ga
                   <strong>
                     {plot.crop ? CROPS[plot.crop].name : `Plot ${i + 1}`}{' '}
                     {plot.level > 0 && <span class="up-row__lvl">Lv {plot.level}</span>}
-                    {hud.bestBuy === `plot:${i}` && <span class="best-buy">Best buy</span>}
+                    {hud.bestBuy === `plot:${g}:${i}` && <span class="best-buy">Best buy</span>}
                   </strong>
                   <span>
                     {plot.crop ? plotLine(plot, notation) : 'Empty. Pick a crop to plant.'}
@@ -150,7 +147,7 @@ function FoodPlots({ hud, controls, notation }: { hud: HudSnapshot; controls: Ga
                     </button>
                   )}
                 </div>
-                {plot.crop && <BuyButton price={plot.levelPrice} notation={notation} affordable={plot.levelAffordable} onBuy={() => controls.levelPlot(i)} />}
+                {plot.crop && <BuyButton price={plot.levelPrice} notation={notation} affordable={plot.levelAffordable} onBuy={() => controls.levelPlot(g, i)} />}
               </li>
               {open && (
                 <li class="crop-picker">
@@ -178,7 +175,7 @@ function FoodPlots({ hud, controls, notation }: { hud: HudSnapshot; controls: Ga
                             affordable={o.affordable}
                             label={`Plant ${CROPS[o.crop].name}`}
                             onBuy={() => {
-                              const ok = controls.plantCrop(i, o.crop);
+                              const ok = controls.plantCrop(g, i, o.crop);
                               if (ok) setPicking(null);
                               return ok;
                             }}
@@ -194,14 +191,17 @@ function FoodPlots({ hud, controls, notation }: { hud: HudSnapshot; controls: Ga
         })}
       </ul>
       {p.nextLodgeName && <p class="plot-note">Another plot opens with the {p.nextLodgeName}.</p>}
-    </section>
+    </div>
   );
 }
+
+/** Where a ground's plots work, for the label ("lift the Marsh only"). */
+const PLOT_WHERE: Record<GroundId, string> = { marsh: 'the Marsh', timber: 'the Flooded Timber', field: 'the Goose Field', bay: 'the Coastal Bay' };
 
 const pct = (m: number) => Math.round((m - 1) * 100);
 
 /** "Flocks +34% · +1 bird per flock · growing 40% · +12 birds/min" */
-function plotLine(plot: HudSnapshot['plots']['list'][number], notation: Notation): string {
+function plotLine(plot: PlotSnapshot, notation: Notation): string {
   const parts: string[] = [];
   if (pct(plot.flocks) > 0) parts.push(`Flocks +${pct(plot.flocks)}%`);
   const birds = (plot.crop ? CROPS[plot.crop].flockSize : 0) + Math.floor(plot.level / PLOT_LEVELS.birdsEvery);
@@ -211,17 +211,3 @@ function plotLine(plot: HudSnapshot['plots']['list'][number], notation: Notation
   return parts.join(' · ');
 }
 
-/** The plot on the timber, the goose field or the bay. */
-function FarPlotRow({ hud, g, controls, notation }: { hud: HudSnapshot; g: FarPlotGround; controls: GameControls; notation: Notation }) {
-  const f = hud.plots.far.find((x) => x.g === g);
-  if (!f?.open) return null;
-  return (
-    <Row
-      hint={FAR_PLOTS[g].blurb}
-      title={<>{f.name}{hud.bestBuy === `farPlot:${g}` && <span class="best-buy">Best buy</span>}</>}
-      tag={f.level > 0 ? `Lv ${f.level}` : 'new'}
-      sub={`${f.level > 0 ? `Flocks +${pct(f.flocks)}%` : `Food plot: +${Math.round((FAR_PLOTS[g].flockRateGrowth - 1) * 100)}% flocks a level`}${f.gain >= 0.05 ? ` · ${gainText(f.gain, notation)}` : ''}`}
-      right={<BuyButton price={f.price} notation={notation} affordable={f.affordable} onBuy={() => controls.levelFarPlot(g)} />}
-    />
-  );
-}

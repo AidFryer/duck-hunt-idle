@@ -1,4 +1,3 @@
-import type { FarPlotGround } from '../data/crops';
 import type { BreedId } from '../data/crew';
 import type { CarvingId } from '../data/carvings';
 import type { DayPhaseId } from '../data/dayCycle';
@@ -51,11 +50,9 @@ export interface GameControls {
   fireVolley(): boolean;
   /** Fish a drifting decoy out of the water (a small gift). */
   claimDrifter(): boolean;
-  plantCrop(plot: number, crop: CropId): boolean;
-  /** Work a marsh plot up one level. */
-  levelPlot(plot: number): boolean;
-  /** Plant or work up the timber, goose field or bay plot. */
-  levelFarPlot(g: FarPlotGround): boolean;
+  plantCrop(g: GroundId, plot: number, crop: CropId): boolean;
+  /** Work a plot up one level (any ground). */
+  levelPlot(g: GroundId, plot: number): boolean;
   buyDecoys(g: GroundId): boolean;
   buyRung(id: RungId): boolean;
   /** Teach the crew a Crew Training skill. */
