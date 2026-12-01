@@ -69,7 +69,7 @@ export type SimEvent =
   | { type: 'weeklyNew'; theme: ThemeId }
   | { type: 'wingBuilt'; wing: WingId; level: number }
   | { type: 'weeklyTier'; tier: number; coins: number; feathers: number; skin: SkinId | null }
-  | { type: 'weeklyPrize'; theme: ThemeId; rank: number; players: number; skin: SkinId | null }
+  | { type: 'weeklyPrize'; theme: ThemeId; rank: number; players: number; skin: SkinId | null; missedSilver?: boolean }
   | { type: 'cropPlanted'; plot: number; crop: CropId; ground?: OtherGround }
   | { type: 'planEarned'; bot: BotId }
   | { type: 'rungBuilt'; rung: RungId }

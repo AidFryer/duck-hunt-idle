@@ -117,7 +117,7 @@ function WeeklyCard({ hud, controls, notation }: { hud: HudSnapshot; controls: G
         })}
       </ul>
       <p class="sec-note">
-        The top three on the online board this week win the <strong>{SKINS[w.topSkin].name}</strong> ({SKINS[w.topSkin].effect} while worn).
+        Reach Silver, then finish in the top three on the online board, to win the <strong>{SKINS[w.topSkin].name}</strong> ({SKINS[w.topSkin].effect} while worn).
         {last && <> Last week ({THEMES[last.theme].name}) you placed #{last.rank} of {last.players}.</>}
       </p>
     </section>

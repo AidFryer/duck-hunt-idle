@@ -306,6 +306,12 @@ const MIGRATIONS: Record<number, (s: Json) => Json> = {
     }
     return { ...s, legacy: { ...legacy, perks, stars: (legacy.stars ?? 0) + refund, refunded: (legacy.refunded ?? 0) + refund }, version: 36 };
   },
+  // v37: the weekly challenge remembers your best per theme; a finished week notes whether it reached Silver.
+  36: (s) => {
+    const w = (s.weekly ?? {}) as Record<string, unknown>;
+    // A week already waiting for its result keeps its chance at the prize.
+    return { ...s, weekly: { ...w, best: w.best ?? {}, pendingSilver: w.pendingSilver ?? true }, version: 37 };
+  },
 };
 
 const DECIMAL_PATHS: [keyof GameState, string][] = [

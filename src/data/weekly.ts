@@ -57,8 +57,14 @@ export const THEME_ORDER: readonly ThemeId[] = ['goose', 'golden', 'rare', 'bag'
 export const WEEKLY = {
   /** Hours of your pace at the week's start for Bronze, Silver and Gold. */
   tierHours: [1.5, 5, 12] as const,
-  /** Golden Week's targets (golden flocks come at their own pace). */
+  /** Golden Week's smallest targets (golden flocks come at their own pace). */
   goldenTargets: [5, 15, 35] as const,
+  /** Golden flocks only count while you play, so Golden Week asks for fewer hours. */
+  goldenHours: [1, 3, 7] as const,
+  /** Share of daylight in a day (golden flocks come only in daylight). */
+  daylight: 0.6,
+  /** × your best score in this theme before, for Bronze, Silver and Gold (so each week stretches you). */
+  bestMults: [0.4, 0.8, 1.2] as const,
   /** Big Bag Week: × a day's worth of your pace at the week's start. */
   bagMults: [1, 1.5, 2.2] as const,
   /** Before the Goose Field opens, this many birds count as one goose. */

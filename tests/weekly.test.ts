@@ -122,7 +122,7 @@ describe('weekly challenge', () => {
     const s = opened(createInitialState(4));
     const last = weekOf('rare');
     checkWeek(s, last);
-    s.weekly.score = 5;
+    s.weekly.score = s.weekly.targets[1]; // reached Silver
     checkWeek(s, last + 7 * 86_400_000);
     const key = weekKey(last);
     expect(applyWeekResult(s, '2000-01', 1, 9)).toBe(false); // not the week we're waiting on
@@ -215,5 +215,44 @@ describe('skin rounds', () => {
       expect(n, id).not.toBeNull();
       expect(n!.weeks).toBeLessThan(12);
     }
+  });
+});
+
+describe('weekly challenge keeps stretching you', () => {
+  const mondays = (n: number) => Date.parse('2026-11-30T12:00:00Z') + n * 7 * 86_400_000;
+
+  it('a top-three place without Silver wins no skin', async () => {
+    const { applyWeekResult, checkWeek, weekKey } = await import('../src/sim/weekly');
+    const s = opened(createInitialState(4));
+    checkWeek(s, mondays(0));
+    s.weekly.score = 1;
+    checkWeek(s, mondays(1));
+    const ev: SimEvent[] = [];
+    expect(applyWeekResult(s, weekKey(mondays(0)), 1, 5, ev)).toBe(true);
+    expect(s.cosmetics.owned).toHaveLength(0);
+    expect((ev[0] as { missedSilver?: boolean }).missedSilver).toBe(true);
+  });
+
+  it('next time the theme comes round, the targets grow from your best', async () => {
+    const { checkWeek } = await import('../src/sim/weekly');
+    const s = opened(createInitialState(4));
+    s.lodge = 3;
+    checkWeek(s, mondays(0));
+    const theme = s.weekly.theme;
+    const gold = s.weekly.targets[2];
+    s.weekly.score = gold * 4;
+    for (let w = 1; w <= 4; w++) checkWeek(s, mondays(w));
+    expect(s.weekly.theme).toBe(theme);
+    expect(s.weekly.best[theme]).toBe(gold * 4);
+    expect(s.weekly.targets[2]).toBeGreaterThan(gold * 4);
+  });
+
+  it('golden week targets follow how often golden flocks come', async () => {
+    const { targetsFor } = await import('../src/sim/weekly');
+    const s = opened(createInitialState(4));
+    s.lodge = 3;
+    const plain = targetsFor(s, 'golden');
+    s.upgrades.mapRoom = 5;
+    expect(targetsFor(s, 'golden')[2]).toBeGreaterThan(plain[2]);
   });
 });

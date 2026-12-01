@@ -5,6 +5,8 @@ import type { SkinId } from '../data/skins';
 import { grantSkin } from './cosmetics';
 import { nice } from './dailyBoard';
 import { groundOpen } from './economy';
+import { GOLDEN } from '../data/economy';
+import { goldenPace } from './hunt';
 import type { EventSink } from './events';
 import { emptyWeekly, type GameState } from './state';
 
@@ -95,18 +97,31 @@ export function targetsFor(s: GameState, theme: ThemeId): [number, number, numbe
   const [b, si, g] = WEEKLY.tierHours;
   const fromShare = (share: number, floors: readonly [number, number, number]): [number, number, number] =>
     [b, si, g].map((h, i) => nice(Math.max(floors[i]!, rate * share * h * 3600))) as [number, number, number];
+  let base: [number, number, number];
   switch (theme) {
-    case 'golden': return [...WEEKLY.goldenTargets];
+    case 'golden': {
+      // Golden flocks an hour of daylight play brings, at your lodge's pace.
+      const perHour = s.lodge < GOLDEN.fromLodge ? 0 : (3600 / ((GOLDEN.minGap + GOLDEN.maxGap) / 2)) * goldenPace(s) * WEEKLY.daylight;
+      base = WEEKLY.goldenHours.map((h, i) => nice(Math.max(WEEKLY.goldenTargets[i]!, perHour * h))) as [number, number, number];
+      break;
+    }
     case 'bag': {
       const day = rate * 600;
-      return WEEKLY.bagMults.map((m, i) => nice(Math.max([60, 100, 150][i]!, day * m))) as [number, number, number];
+      base = WEEKLY.bagMults.map((m, i) => nice(Math.max([60, 100, 150][i]!, day * m))) as [number, number, number];
+      break;
     }
     case 'goose': {
       const share = groundOpen(s, 'field') ? Math.max(WEEKLY.minShare, s.stats.geese / birds) : 1 / WEEKLY.birdsPerGoose;
-      return fromShare(share, [10, 30, 80]);
+      base = fromShare(share, [10, 30, 80]);
+      break;
     }
-    case 'rare': return fromShare(Math.max(WEEKLY.minShare, rareCount(s) / birds), [3, 10, 25]);
+    case 'rare':
+      base = fromShare(Math.max(WEEKLY.minShare, rareCount(s) / birds), [3, 10, 25]);
+      break;
   }
+  // Each week of a theme stretches you a little past your best one before.
+  const best = s.weekly.best[theme] ?? 0;
+  return base.map((t, i) => Math.max(t, nice(best * WEEKLY.bestMults[i]!))) as [number, number, number];
 }
 
 /** Fold the latest counts into the week's score. */
@@ -170,12 +185,16 @@ export function checkWeek(s: GameState, nowMs: number, events?: EventSink): bool
   }
   const old = s.weekly;
   const theme = themeOf(key);
+  const best = { ...old.best };
+  if (old.key) best[old.theme] = Math.max(best[old.theme] ?? 0, Math.floor(old.score));
   s.weekly = {
     ...emptyWeekly(),
     key,
     theme,
     pendingResult: old.key && old.score > 0 ? old.key : '',
+    pendingSilver: !!old.key && old.targets[1] > 0 && old.score >= old.targets[1],
     lastResult: old.lastResult,
+    best,
   };
   s.weekly.targets = targetsFor(s, theme);
   s.weekly.last = themeCounter(s, theme);
@@ -191,7 +210,9 @@ export function applyWeekResult(s: GameState, key: string, rank: number, players
   if (rank < 1 || players < 1) return true;
   s.weekly.lastResult = { key, theme, rank, players };
   const skin = weekSkins(key).top;
-  const won = rank <= 3 && grantSkin(s, skin);
-  events?.push({ type: 'weeklyPrize', theme, rank, players, skin: won ? skin : null });
+  // The top three win the rare skin, as long as they reached Silver that week.
+  const silver = s.weekly.pendingSilver;
+  const won = rank <= 3 && silver && grantSkin(s, skin);
+  events?.push({ type: 'weeklyPrize', theme, rank, players, skin: won ? skin : null, missedSilver: rank <= 3 && !silver });
   return true;
 }

@@ -14,7 +14,7 @@ import { NEW_GAME_DAY_TIME } from '../data/dayCycle';
 import { ACRES, STANDS, BOT_ORDER, FOREMAN, JOB_ORDER, START, type BotId, type JobId, type ProblemKind, type Slot, type SpeciesId } from '../data/economy';
 
 /** Bump when the save shape changes, and add a migration in save.ts. */
-export const SAVE_VERSION = 36;
+export const SAVE_VERSION = 37;
 
 /** One flyway's mastery challenges (see data/mastery.ts). */
 export interface FlywayMastery {
@@ -145,10 +145,14 @@ export interface WeeklyState {
   pendingResult: string;
   /** Where you placed on a finished week's board. */
   lastResult: { key: string; theme: ThemeId; rank: number; players: number } | null;
+  /** Your best score in each theme's past weeks (next time's targets grow from it). */
+  best: Partial<Record<ThemeId, number>>;
+  /** Did the finished week awaiting its result reach Silver (needed to win the top-three prize)? */
+  pendingSilver: boolean;
 }
 
 export function emptyWeekly(): WeeklyState {
-  return { key: '', theme: 'goose', targets: [0, 0, 0], score: 0, last: 0, bagBest: 0, claimed: 0, pendingResult: '', lastResult: null };
+  return { key: '', theme: 'goose', targets: [0, 0, 0], score: 0, last: 0, bagBest: 0, claimed: 0, pendingResult: '', lastResult: null, best: {}, pendingSilver: false };
 }
 
 export interface GameState {

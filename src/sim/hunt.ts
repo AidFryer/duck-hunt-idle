@@ -365,12 +365,17 @@ export function stepHunt(state: GameState, dt: number, activity: number, events:
 }
 
 /** Now and then, a golden flock (only while ducks are flying). */
+/** How much faster than usual golden flocks come (flyway, the Golden Drake carving, the Map Room). */
+export function goldenPace(state: GameState): number {
+  return (FLYWAYS[state.flyway].goldenMult ?? 1) * carvingFx(state).golden * (1 + UPGRADE_EFFECTS.mapRoomGolden * (state.upgrades.mapRoom ?? 0));
+}
+
 const hasGolden = (h: GroundState): boolean => h.incoming.some((f) => f.golden) || h.committed.some((f) => f.golden);
 
 function stepGolden(state: GameState, dt: number, activity: number, events: EventSink): void {
   // Daylight only, but at a steady pace all day (not just in the morning rush).
   if (state.lodge < GOLDEN.fromLodge || activity < 0.25) return;
-  state.goldenTimer -= dt * (FLYWAYS[state.flyway].goldenMult ?? 1) * carvingFx(state).golden * (1 + UPGRADE_EFFECTS.mapRoomGolden * (state.upgrades.mapRoom ?? 0));
+  state.goldenTimer -= dt * goldenPace(state);
   if (state.goldenTimer > 0) return;
   // Only grounds without a golden flock already; if every ground has one, try again shortly.
   const free = GROUND_ORDER.filter((x) => (x === 'marsh' || groundOpen(state, x)) && !hasGolden(ground(state, x)));

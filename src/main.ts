@@ -564,7 +564,9 @@ function onEvent(e: SimEvent, at: Point | null): void {
       feedback.toast(
         e.skin
           ? `Last week's ${THEMES[e.theme].name}: you placed #${e.rank} of ${e.players}! You won the ${SKINS[e.skin].name}.`
-          : `Last week's ${THEMES[e.theme].name}: you placed #${e.rank} of ${e.players}.${e.rank <= 3 ? ' Top three again!' : ' The top three win a rare skin.'}`,
+          : e.missedSilver
+            ? `Last week's ${THEMES[e.theme].name}: you placed #${e.rank} of ${e.players}! Reach Silver next time and a top-three place wins the rare skin.`
+            : `Last week's ${THEMES[e.theme].name}: you placed #${e.rank} of ${e.players}.${e.rank <= 3 ? ' Top three again!' : ' The top three win a rare skin.'}`,
         e.skin ? 'celebrate' : 'good',
         6000,
       );
