@@ -1,5 +1,5 @@
 import { Container, Graphics, Sprite } from 'pixi.js';
-import { committedPatience, incomingPatience } from '../../sim/economy';
+import { committedPatience, incomingPatience, goldenPatience } from '../../sim/economy';
 import { SPECIES, type SpeciesId } from '../../data/species';
 import type { GameState, GroundState } from '../../sim/state';
 import type { GroundId } from '../../data/economy';
@@ -318,11 +318,13 @@ export class DuckLayer implements Layer {
 
   /** Match flocks and floaters to one ground's sim state. */
   reconcileGround(h: GroundState, state: GameState, g: GroundId = h === state.field ? 'field' : 'marsh'): void {
+    this.simDowned = h.downed.length;
     this.patience.clear();
     const wait = incomingPatience(state, g);
-    for (const fl of h.incoming) this.patience.set(fl.id, clamp(1 - fl.age / wait, 0, 1));
     const hold = committedPatience(state, g);
-    for (const fl of h.committed) this.patience.set(fl.id, clamp(1 - fl.age / hold, 0, 1));
+    const gold = goldenPatience(state, g);
+    for (const fl of h.incoming) this.patience.set(fl.id, clamp(1 - fl.age / (fl.golden ? gold.incoming : wait), 0, 1));
+    for (const fl of h.committed) this.patience.set(fl.id, clamp(1 - fl.age / (fl.golden ? gold.committed : hold), 0, 1));
     const live = new Set<number>();
     for (const fl of h.incoming) {
       live.add(fl.id);
@@ -422,6 +424,28 @@ export class DuckLayer implements Layer {
   private skyDrops = 8;
   /** Busy marsh: new flocks allowed to be drawn right now (refills slowly). */
   private flockSlots = 2;
+
+  /** Birds the sim has waiting on the water (some may not be drawn on a busy marsh). */
+  private simDowned = 0;
+  /** Smoothed count of waiting birds that aren't drawn, so the label doesn't flicker. */
+  private hiddenShown = 0;
+
+  /**
+   * Birds waiting on the water that aren't drawn (a busy marsh shows only a
+   * few), and where to say so: nothing ever just disappears.
+   */
+  hiddenOnWater(dt: number): { n: number; at: Point } | null {
+    const floating = this.floaters.filter((f) => f.fade === 0).length;
+    const drawn = floating + this.ducks.filter((d) => d.mode === 'tumble').length;
+    const hidden = Math.max(0, this.simDowned - drawn);
+    // Ease toward the real number (quick up, slower down).
+    this.hiddenShown += (hidden - this.hiddenShown) * Math.min(1, dt * (hidden > this.hiddenShown ? 4 : 1.5));
+    const n = Math.round(this.hiddenShown);
+    if (n < 3 || floating === 0 || !this.l) return null;
+    // A steady spot on the open water, in front of the spread.
+    const l = this.l;
+    return { n, at: { x: l.w * 0.6, y: l.horizon + (l.h - l.horizon) * 0.8 } };
+  }
 
   /** The sim retrieved a bird: pick one up here once one has landed and rested. */
   owe(n = 1): void {

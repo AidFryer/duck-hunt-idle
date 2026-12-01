@@ -93,7 +93,7 @@ function WeeklyCard({ hud, controls, notation }: { hud: HudSnapshot; controls: G
           const next = i === w.claimed;
           const ready = next && w.score >= t;
           const r = w.rewards[i]!;
-          const skin = i === 2 ? SKINS[th.goldSkin] : null;
+          const skin = i === 2 ? SKINS[w.goldSkin] : null;
           return (
             <Row
               cls={`week-tier tier-${i} ${claimed ? 'is-maxed' : ready ? 'is-ready' : ''}`}
@@ -117,7 +117,7 @@ function WeeklyCard({ hud, controls, notation }: { hud: HudSnapshot; controls: G
         })}
       </ul>
       <p class="sec-note">
-        The top three on the online board this week win the <strong>{SKINS[th.topSkin].name}</strong> ({SKINS[th.topSkin].effect} while worn).
+        The top three on the online board this week win the <strong>{SKINS[w.topSkin].name}</strong> ({SKINS[w.topSkin].effect} while worn).
         {last && <> Last week ({THEMES[last.theme].name}) you placed #{last.rank} of {last.players}.</>}
       </p>
     </section>

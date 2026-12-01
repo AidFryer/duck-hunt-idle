@@ -3,7 +3,7 @@ import type { BoardRow, BoardSort } from '../../app/online';
 import { LODGE_LEVELS } from '../../data/progression';
 import { formatNumber, type Notation } from '../../util/format';
 import type { GameControls } from '../controls';
-import { SKINS } from '../../data/skins';
+import { frameDot, SKINS, type SkinId } from '../../data/skins';
 import { THEMES, type ThemeId } from '../../data/weekly';
 
 const SORTS: { id: BoardSort; label: string }[] = [
@@ -16,7 +16,7 @@ const SORTS: { id: BoardSort; label: string }[] = [
 const lodgeName = (n: number) => LODGE_LEVELS[n - 1]?.name ?? `Lodge ${n}`;
 
 /** The online leaderboard: top hunters, your own spot, and a way to join. */
-export function Leaderboard({ controls, notation, theme }: { controls: GameControls; notation: Notation; theme: ThemeId }) {
+export function Leaderboard({ controls, notation, theme, topSkin }: { controls: GameControls; notation: Notation; theme: ThemeId; topSkin: SkinId }) {
   const th = THEMES[theme];
   const [sort, setSort] = useState<BoardSort>('week');
   const [rows, setRows] = useState<BoardRow[] | null>(null);
@@ -91,7 +91,7 @@ export function Leaderboard({ controls, notation, theme }: { controls: GameContr
       </div>
       {sort === 'week' && (
         <p class="lb__hint">
-          {th.name}: {th.counts.charAt(0).toLowerCase() + th.counts.slice(1)} Everyone starts even each Monday, and the top three win the {SKINS[th.topSkin].name}.
+          {th.name}: {th.counts.charAt(0).toLowerCase() + th.counts.slice(1)} Everyone starts even each Monday, and the top three win the {SKINS[topSkin].name}.
         </p>
       )}
       {error ? (
@@ -124,7 +124,7 @@ function Row({ r, value, detail }: { r: BoardRow; value: string; detail: string 
     <li class={`lb__row ${r.is_me ? 'is-me' : ''} ${r.rank <= 3 ? `is-top is-top${r.rank}` : ''}`}>
       <span class="lb__rank">{r.rank}</span>
       <span class="lb__who">
-        <strong>{r.border && SKINS[r.border as keyof typeof SKINS] && <span class={`board-frame frame-${r.border}`} aria-hidden="true" />}{r.name}{r.is_me ? ' (you)' : ''}</strong>
+        <strong>{frameDot(r.border) && <span class="board-frame" style={frameDot(r.border)} aria-hidden="true" />}{r.name}{r.is_me ? ' (you)' : ''}</strong>
         <span>{detail}</span>
       </span>
       <span class="lb__value">{value}</span>

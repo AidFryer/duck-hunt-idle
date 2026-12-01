@@ -45,7 +45,9 @@ export function plantCrop(state: GameState, g: GroundId, plot: number, crop: Cro
   state.currencies.coins = state.currencies.coins.sub(p.coins);
   state.currencies.feathers = state.currencies.feathers.sub(p.feathers);
   const list = plotsOf(state, g);
-  list[plot] = { crop, growth: 0, level: Math.max(1, list[plot]?.level ?? 0) };
+  // A second crop can't be the same as the first.
+  const crop2 = list[plot]?.crop2 === crop ? null : list[plot]?.crop2 ?? null;
+  list[plot] = { crop, crop2, growth: 0, level: Math.max(1, list[plot]?.level ?? 0) };
   events?.push({ type: 'cropPlanted', plot, crop, ...(g === 'marsh' ? {} : { ground: g }) });
   return true;
 }
@@ -56,12 +58,31 @@ export function stepCrops(state: GameState, dt: number): void {
   }
 }
 
+/** The second crop works at this share of its strength (Double Crop). */
+export const SECOND_CROP_SHARE = 0.5;
+
+interface Growing {
+  crop: CropId;
+  growth: number;
+  level: number;
+  /** 1 for a plot's main crop, less for a second crop. */
+  weight: number;
+  /** The plot's own crop (its level counts once, with this one). */
+  main: boolean;
+}
+
+const fits = (state: GameState, g: GroundId, crop: CropId | null | undefined): crop is CropId =>
+  !!crop && CROPS[crop].ground === g && CROPS[crop].flyways.includes(state.flyway);
+
 /** Crops in a ground's open plots (a marsh crop from another flyway goes fallow). */
-function growing(state: GameState, g: GroundId): { crop: CropId; growth: number; level: number }[] {
+function growing(state: GameState, g: GroundId): Growing[] {
   const n = openPlots(state, g);
-  const out: { crop: CropId; growth: number; level: number }[] = [];
+  const two = !!state.legacy.perks.doubleCrop;
+  const out: Growing[] = [];
   plotsOf(state, g).forEach((p, i) => {
-    if (i < n && p.crop && CROPS[p.crop].ground === g && CROPS[p.crop].flyways.includes(state.flyway)) out.push({ crop: p.crop, growth: p.growth, level: p.level });
+    if (i >= n) return;
+    if (fits(state, g, p.crop)) out.push({ crop: p.crop, growth: p.growth, level: p.level, weight: 1, main: true });
+    if (two && p.crop && fits(state, g, p.crop2) && p.crop2 !== p.crop) out.push({ crop: p.crop2, growth: p.growth, level: 0, weight: SECOND_CROP_SHARE, main: false });
   });
   return out;
 }
@@ -70,15 +91,36 @@ function growing(state: GameState, g: GroundId): { crop: CropId; growth: number;
 export function cropFlockRate(state: GameState, g: GroundId = 'marsh'): number {
   let m = 1;
   const k = legacyFx(state).crops;
-  for (const p of growing(state, g)) m *= (1 + (CROPS[p.crop].flockRate - 1) * p.growth * k) * plotLevelMult(p.level);
+  for (const p of growing(state, g)) m *= (1 + (CROPS[p.crop].flockRate - 1) * p.growth * k * p.weight) * (p.main ? plotLevelMult(p.level) : 1);
   return m;
 }
 
 /** + birds per flock on a ground from its plots. */
 export function cropFlockSize(state: GameState, g: GroundId = 'marsh'): number {
   let n = 0;
-  for (const p of growing(state, g)) n += CROPS[p.crop].flockSize * p.growth + Math.floor(p.level / PLOT_LEVELS.birdsEvery);
+  for (const p of growing(state, g)) n += CROPS[p.crop].flockSize * p.growth * p.weight + (p.main ? Math.floor(p.level / PLOT_LEVELS.birdsEvery) : 0);
   return n;
+}
+
+/** Can a second crop go in this plot? (Double Crop, a planted plot, a different crop.) */
+export function canPlantSecond(state: GameState, g: GroundId, plot: number, crop: CropId): boolean {
+  if (!state.legacy.perks.doubleCrop) return false;
+  const p = plotsOf(state, g)[plot];
+  if (!p?.crop || p.crop === crop || p.crop2 === crop || plot >= openPlots(state, g)) return false;
+  if (!fits(state, g, crop)) return false;
+  const price = cropPrice(crop, plot);
+  return state.currencies.coins.gte(price.coins) && state.currencies.feathers.gte(price.feathers);
+}
+
+/** Plant a second crop alongside the first (it grows with the plot). */
+export function plantSecondCrop(state: GameState, g: GroundId, plot: number, crop: CropId, events?: EventSink): boolean {
+  if (!canPlantSecond(state, g, plot, crop)) return false;
+  const price = cropPrice(crop, plot);
+  state.currencies.coins = state.currencies.coins.sub(price.coins);
+  state.currencies.feathers = state.currencies.feathers.sub(price.feathers);
+  plotsOf(state, g)[plot]!.crop2 = crop;
+  events?.push({ type: 'cropPlanted', plot, crop, ...(g === 'marsh' ? {} : { ground: g }) });
+  return true;
 }
 
 /** × flocks from a plot's level (level 1 = ×1). */
@@ -122,7 +164,7 @@ export function cropSpeciesMult(state: GameState, id: SpeciesId, g: GroundId = '
   let m = 1;
   for (const p of growing(state, g)) {
     const k = CROPS[p.crop].species[id];
-    if (k) m *= 1 + (k - 1) * p.growth * legacyFx(state).crops;
+    if (k) m *= 1 + (k - 1) * p.growth * legacyFx(state).crops * p.weight;
   }
   return m;
 }

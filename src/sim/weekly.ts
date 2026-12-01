@@ -1,6 +1,7 @@
 import Decimal from 'break_infinity.js';
 import { SPECIES_ORDER, SPECIES } from '../data/species';
-import { THEME_ORDER, THEMES, WEEKLY, type ThemeId } from '../data/weekly';
+import { ROUND_ONE_WEEK, ROUND_SKINS, THEME_ORDER, WEEKLY, type ThemeId } from '../data/weekly';
+import type { SkinId } from '../data/skins';
 import { grantSkin } from './cosmetics';
 import { nice } from './dailyBoard';
 import { groundOpen } from './economy';
@@ -36,10 +37,35 @@ export const weekEnd = (key: string): number => weekStart(key) + WEEK_MS;
 /** The week before. */
 export const previousWeek = (key: string): string => weekKey(weekStart(key) - DAY_MS);
 
+const weeksOf = (key: string): number => Math.round((weekStart(key) - Date.UTC(1970, 0, 5)) / WEEK_MS);
+const mod = (a: number, n: number): number => ((a % n) + n) % n;
+
 /** Each week's theme, in a steady rotation (it never skips at the year's end). */
 export function themeOf(key: string): ThemeId {
-  const weeks = Math.round((weekStart(key) - Date.UTC(1970, 0, 5)) / WEEK_MS);
-  return THEME_ORDER[((weeks % THEME_ORDER.length) + THEME_ORDER.length) % THEME_ORDER.length]!;
+  return THEME_ORDER[mod(weeksOf(key), THEME_ORDER.length)]!;
+}
+
+/** Which round of prizes a week belongs to (rounds change every four weeks and repeat every three). */
+export function roundOf(key: string): number {
+  const n = THEME_ORDER.length;
+  return mod(Math.floor(weeksOf(key) / n) - Math.floor(weeksOf(ROUND_ONE_WEEK) / n), ROUND_SKINS.length);
+}
+
+/** The Gold and top-three skins on offer in a week. */
+export function weekSkins(key: string): { gold: SkinId; top: SkinId } {
+  return ROUND_SKINS[roundOf(key)]![themeOf(key)];
+}
+
+/** Weeks until a skin is on offer again from the week `fromKey` (0 = this week). */
+export function weeksUntilSkin(skin: SkinId, fromKey: string): { weeks: number; theme: ThemeId; top: boolean } | null {
+  const start = weekStart(fromKey);
+  const span = THEME_ORDER.length * ROUND_SKINS.length;
+  for (let w = 0; w < span; w++) {
+    const key = weekKey(start + w * WEEK_MS + DAY_MS);
+    const s = weekSkins(key);
+    if (s.gold === skin || s.top === skin) return { weeks: w, theme: themeOf(key), top: s.top === skin };
+  }
+  return null;
 }
 
 const RARE = SPECIES_ORDER.filter((id) => SPECIES[id].rarity === 'rare' || SPECIES[id].rarity === 'legendary');
@@ -120,7 +146,7 @@ export function claimWeeklyTier(s: GameState, events?: EventSink): boolean {
   s.currencies.coins = s.currencies.coins.add(new Decimal(r.coins));
   s.currencies.feathers = s.currencies.feathers.add(new Decimal(r.feathers));
   w.claimed = tier + 1;
-  const skin = tier === 2 ? THEMES[w.theme].goldSkin : null;
+  const skin = tier === 2 ? weekSkins(w.key).gold : null;
   const fresh = skin ? grantSkin(s, skin) : false;
   events?.push({ type: 'weeklyTier', tier, coins: r.coins, feathers: r.feathers, skin: fresh ? skin : null });
   return true;
@@ -164,7 +190,7 @@ export function applyWeekResult(s: GameState, key: string, rank: number, players
   s.weekly.pendingResult = '';
   if (rank < 1 || players < 1) return true;
   s.weekly.lastResult = { key, theme, rank, players };
-  const skin = THEMES[theme].topSkin;
+  const skin = weekSkins(key).top;
   const won = rank <= 3 && grantSkin(s, skin);
   events?.push({ type: 'weeklyPrize', theme, rank, players, skin: won ? skin : null });
   return true;

@@ -107,6 +107,8 @@ export const GOLDEN = {
   /** Golden flocks don't wait around. */
   incomingPatience: 16,
   committedPatience: 10,
+  /** Sim seconds before trying again when every ground already has a golden flock. */
+  retry: 10,
   sizeMult: 1.5,
   /** Bonus is this many seconds of current income (at least minBonus coins). */
   bonusSeconds: 90,

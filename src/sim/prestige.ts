@@ -121,16 +121,14 @@ export function legacyFx(state: GameState): LegacyFx {
     fog: on('fogWalkers') ? 1.25 : 1,
     rare: on('riceCountry') ? 1.25 : 1,
     legendary: on('rareAir') ? 2 : 1,
-    crops: on('valleyHarvest') ? 1.5 : 1,
+    crops: 1,
     fieldDecoys: on('cornfieldDeals') ? 0.5 : 1,
   };
-  if (on('cypressCalls')) fx.job.call = fx.job.tCall = fx.job.tShoot = fx.job.tRetrieve = 1.25;
   if (on('saltSpray')) fx.job.bCall = fx.job.bShoot = fx.job.bRetrieve = 1.25;
   if (on('woodDuckBoxes')) fx.groundFlocks.timber = 1.3;
   if (on('prairieWind')) fx.groundFlocks.field = 1.3;
   if (on('seaDuckRigs')) fx.groundFlocks.bay = 1.3;
   if (on('bayouBrokers')) fx.groundCoins.marsh = fx.groundCoins.timber = 1.25;
-  if (on('honkerKings')) fx.groundCoins.field = 1.5;
   if (on('coastalCharter')) fx.groundCoins.bay = 1.5;
   if (on('eiderDown')) fx.groundFeathers.bay = 1.5;
   if (on('bigSky')) fx.incoming.marsh = fx.incoming.field = 1;
@@ -176,13 +174,15 @@ export function closeSeason(state: GameState, toFlyway: FlywayId, events?: Event
   state.problems = fresh.problems;
   state.tinkerWork = 0;
   state.metrics = { sec: Math.floor(state.elapsed), jobs: createJobMetrics() };
-  state.acres = fresh.acres;
-  state.stands = fresh.stands;
+  // Homestead: a quarter of the land you bought stays yours.
+  const kept = hasPerk(state, 'homestead') ? 0.25 : 0;
+  state.acres = fresh.acres + Math.floor((state.acres - fresh.acres) * kept);
+  state.stands = fresh.stands + Math.floor((state.stands - fresh.stands) * kept);
   state.upgrades = Object.fromEntries(UPGRADE_ORDER.map((u) => [u, 0])) as Record<UpgradeId, number>;
   state.rungs = {};
   if (hasPerk(state, 'seedBank')) {
     // The Seed Bank: crops come back (to grow in again) with half their levels.
-    const keep = (p: PlotState): PlotState => (p.crop || p.level > 0 ? { crop: p.crop, growth: 0, level: Math.floor(p.level / 2) || (p.crop ? 1 : 0) } : p);
+    const keep = (p: PlotState): PlotState => (p.crop || p.level > 0 ? { crop: p.crop, crop2: p.crop2 ?? null, growth: 0, level: Math.floor(p.level / 2) || (p.crop ? 1 : 0) } : p);
     state.plots = state.plots.map(keep);
     state.groundPlots = { timber: state.groundPlots.timber.map(keep), field: state.groundPlots.field.map(keep), bay: state.groundPlots.bay.map(keep) };
   } else {

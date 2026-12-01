@@ -6,8 +6,8 @@ import { lastFileBackup, readBackupFile, saveBackupFile } from '../../app/fileBa
 import { LODGE_LEVELS } from '../../data/progression';
 import { useStore } from '../store';
 import { AVATARS, NAME_MAX } from '../../data/avatars';
-import { SKIN_ORDER, SKINS, SLOT_NAMES, type SkinId } from '../../data/skins';
-import { THEME_ORDER, THEMES, type ThemeId } from '../../data/weekly';
+import { SKIN_ORDER, SKINS, SLOT_NAMES } from '../../data/skins';
+import { THEMES } from '../../data/weekly';
 import type { HudSnapshot } from '../hudState';
 import { Row, RowNote } from './Kit';
 import { BREEDS, BREED_ORDER, DOG_NAME_MAX, type BreedId } from '../../data/crew';
@@ -195,14 +195,14 @@ export function Settings({ prefs, controls, onPrefs, onClose, profile, skins }: 
               const d = SKINS[id];
               const owned = skins.owned.includes(id);
               const worn = skins.equipped[d.slot] === id;
-              const from = SKIN_SOURCE[id];
+              const from = skins.next[id];
               return (
                 <Row
                   cls={`skin-row ${worn ? 'is-worn' : ''} ${owned ? '' : 'is-locked'}`}
                   pic={<span class="skin-swatch" style={{ background: `#${d.color.toString(16).padStart(6, '0')}` }} />}
                   title={d.name}
                   tag={SLOT_NAMES[d.slot]}
-                  sub={owned ? d.effect : `${from.top ? 'Top three of' : 'Gold in'} a ${THEMES[from.theme].name}`}
+                  sub={owned ? d.effect : from ? `${from.top ? 'Top three of' : 'Gold in'} a ${THEMES[from.theme].name}${from.weeks === 0 ? ' (this week!)' : ` (in ${from.weeks} week${from.weeks > 1 ? 's' : ''})`}` : d.effect}
                   right={
                     !owned ? (
                       <RowNote>Not yet</RowNote>
@@ -448,8 +448,3 @@ function Slider({ id, label, value, onChange }: { id: string; label: string; val
     </label>
   );
 }
-
-/** Which week brings each skin (Gold in it, or the top three on its board). */
-const SKIN_SOURCE = Object.fromEntries(
-  THEME_ORDER.flatMap((t) => [[THEMES[t].goldSkin, { theme: t, top: false }], [THEMES[t].topSkin, { theme: t, top: true }]]),
-) as Record<SkinId, { theme: ThemeId; top: boolean }>;

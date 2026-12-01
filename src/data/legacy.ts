@@ -21,11 +21,11 @@ export type PerkId =
   // Ranked (spend spare stars)
   | 'oldMoney' | 'deepBench' | 'fineFeathers'
   // Mississippi: bayou and timber
-  | 'cypressCalls' | 'woodDuckBoxes' | 'bayouBrokers' | 'homecoming'
+  | 'echoCall' | 'woodDuckBoxes' | 'bayouBrokers' | 'homecoming'
   // Central: prairie and geese
-  | 'prairieWind' | 'cornfieldDeals' | 'bigSky' | 'honkerKings'
+  | 'prairieWind' | 'cornfieldDeals' | 'bigSky' | 'homestead'
   // Pacific: rice, fog and rare birds
-  | 'fogWalkers' | 'riceCountry' | 'valleyHarvest' | 'rareAir'
+  | 'fogWalkers' | 'riceCountry' | 'doubleCrop' | 'rareAir'
   // Atlantic: the coast and the bay
   | 'saltSpray' | 'seaDuckRigs' | 'eiderDown' | 'coastalCharter';
 
@@ -64,20 +64,20 @@ export const PERKS: Record<PerkId, PerkDef> = {
   deepBench: trunk({ id: 'deepBench', name: 'Deep Bench', desc: 'The whole crew works 5% faster, per rank.', cost: 3, costStep: 2, maxRank: 10, tier: 4, requires: ['seasonedCrew'] }),
   fineFeathers: trunk({ id: 'fineFeathers', name: 'Fine Feathers', desc: '+10% feathers from every bird, per rank.', cost: 3, costStep: 2, maxRank: 10, tier: 4, requires: ['birdersLuck'] }),
 
-  cypressCalls: fly('mississippi', { id: 'cypressCalls', name: 'Cypress Calls', desc: 'Marsh Callers and the whole timber crew work 25% faster.', cost: 2, tier: 0, requires: [] }),
-  woodDuckBoxes: fly('mississippi', { id: 'woodDuckBoxes', name: 'Wood Duck Boxes', desc: 'Flocks come to the Flooded Timber 30% more often.', cost: 3, tier: 1, requires: ['cypressCalls'] }),
+  echoCall: fly('mississippi', { id: 'echoCall', name: 'Echo Call', desc: 'Call a flock in by hand and another circling flock follows it.', cost: 2, tier: 0, requires: [] }),
+  woodDuckBoxes: fly('mississippi', { id: 'woodDuckBoxes', name: 'Wood Duck Boxes', desc: 'Flocks come to the Flooded Timber 30% more often.', cost: 3, tier: 1, requires: ['echoCall'] }),
   bayouBrokers: fly('mississippi', { id: 'bayouBrokers', name: 'Bayou Brokers', desc: 'Birds from the marsh and the timber pay 25% more coins.', cost: 5, tier: 2, requires: ['woodDuckBoxes'] }),
   homecoming: fly('mississippi', { id: 'homecoming', name: 'Homecoming', desc: 'Begin each season with 5 Callers, Blind Bots, Robo-Retrievers and Ledger Bots.', cost: 8, tier: 3, requires: ['bayouBrokers'] }),
 
   prairieWind: fly('central', { id: 'prairieWind', name: 'Prairie Wind', desc: 'Geese come to the Goose Field 30% more often.', cost: 2, tier: 0, requires: [] }),
   cornfieldDeals: fly('central', { id: 'cornfieldDeals', name: 'Cornfield Deals', desc: 'Goose decoys cost half as much.', cost: 3, tier: 1, requires: ['prairieWind'] }),
   bigSky: fly('central', { id: 'bigSky', name: 'Big Sky', desc: 'One more flock can circle the marsh, and one more the Goose Field.', cost: 5, tier: 2, requires: ['cornfieldDeals'] }),
-  honkerKings: fly('central', { id: 'honkerKings', name: 'Honker Kings', desc: 'Birds from the Goose Field pay 50% more coins.', cost: 8, tier: 3, requires: ['bigSky'] }),
+  homestead: fly('central', { id: 'homestead', name: 'Homestead', desc: 'Keep a quarter of your Wetland Acres and Flooded Stands each new season.', cost: 8, tier: 3, requires: ['bigSky'] }),
 
   fogWalkers: fly('pacific', { id: 'fogWalkers', name: 'Fog Walkers', desc: 'Foggy mornings bring 25% more flocks.', cost: 2, tier: 0, requires: [] }),
   riceCountry: fly('pacific', { id: 'riceCountry', name: 'Rice Country', desc: 'Rare birds turn up 25% more often.', cost: 3, tier: 1, requires: ['fogWalkers'] }),
-  valleyHarvest: fly('pacific', { id: 'valleyHarvest', name: 'Valley Harvest', desc: 'Food plots draw 50% more.', cost: 5, tier: 2, requires: ['riceCountry'] }),
-  rareAir: fly('pacific', { id: 'rareAir', name: 'Rare Air', desc: 'Legendary birds are twice as likely.', cost: 8, tier: 3, requires: ['valleyHarvest'] }),
+  doubleCrop: fly('pacific', { id: 'doubleCrop', name: 'Double Crop', desc: 'Each food plot grows a second crop (at half strength) for more kinds of birds.', cost: 5, tier: 2, requires: ['riceCountry'] }),
+  rareAir: fly('pacific', { id: 'rareAir', name: 'Rare Air', desc: 'Legendary birds are twice as likely.', cost: 8, tier: 3, requires: ['doubleCrop'] }),
 
   saltSpray: fly('atlantic', { id: 'saltSpray', name: 'Salt Spray', desc: 'The whole bay crew works 25% faster.', cost: 2, tier: 0, requires: [] }),
   seaDuckRigs: fly('atlantic', { id: 'seaDuckRigs', name: 'Sea Duck Rigs', desc: 'Flocks come to the Coastal Bay 30% more often.', cost: 3, tier: 1, requires: ['saltSpray'] }),
@@ -91,9 +91,9 @@ export const PERK_ORDER: readonly PerkId[] = [
   'seasonedCrew', 'secondClassroom', 'seedBank',
   'workflowMastery', 'oldFriends',
   'oldMoney', 'deepBench', 'fineFeathers',
-  'cypressCalls', 'woodDuckBoxes', 'bayouBrokers', 'homecoming',
-  'prairieWind', 'cornfieldDeals', 'bigSky', 'honkerKings',
-  'fogWalkers', 'riceCountry', 'valleyHarvest', 'rareAir',
+  'echoCall', 'woodDuckBoxes', 'bayouBrokers', 'homecoming',
+  'prairieWind', 'cornfieldDeals', 'bigSky', 'homestead',
+  'fogWalkers', 'riceCountry', 'doubleCrop', 'rareAir',
   'saltSpray', 'seaDuckRigs', 'eiderDown', 'coastalCharter',
 ];
 
@@ -109,3 +109,5 @@ export const BRANCH_INFO: Record<BranchId, { name: string; blurb: string }> = {
 
 /** Perks taken out of the tree (their stars go back to whoever owned them). */
 export const RETIRED_PERKS: Record<string, number> = { headStart: 1, longNights: 1, unionRates: 2, nestEgg: 4, longerNights: 3, legendHunter: 5 };
+/** Branch perks that made way for ones that change play (save v36). */
+export const RETIRED_BRANCH_PERKS: Record<string, number> = { cypressCalls: 2, honkerKings: 8, valleyHarvest: 5 };

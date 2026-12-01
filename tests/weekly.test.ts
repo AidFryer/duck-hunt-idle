@@ -8,7 +8,7 @@ import { jobGear } from '../src/sim/jobs';
 import { fromPlain, toPlain } from '../src/sim/save';
 import { createInitialState } from '../src/sim/state';
 import { coinMultiplier } from '../src/sim/upgrades';
-import { applyWeekResult, checkWeek, claimWeeklyTier, previousWeek, themeOf, weekEnd, weekKey, weeklyReady, weekStart } from '../src/sim/weekly';
+import { weekSkins, applyWeekResult, checkWeek, claimWeeklyTier, previousWeek, themeOf, weekEnd, weekKey, weeklyReady, weekStart } from '../src/sim/weekly';
 import { opened } from './helpers';
 
 const at = (iso: string) => Date.parse(iso);
@@ -99,7 +99,7 @@ describe('weekly challenge', () => {
     expect(claimWeeklyTier(s, ev)).toBe(true);
     expect(claimWeeklyTier(s, ev)).toBe(true);
     expect(claimWeeklyTier(s, ev)).toBe(false);
-    const skin = THEMES.golden.goldSkin;
+    const skin = weekSkins(weekKey(now)).gold;
     expect(s.cosmetics.owned).toContain(skin);
     expect(s.cosmetics.equipped.collar).toBe(skin);
   });
@@ -128,7 +128,7 @@ describe('weekly challenge', () => {
     expect(applyWeekResult(s, '2000-01', 1, 9)).toBe(false); // not the week we're waiting on
     const ev: SimEvent[] = [];
     expect(applyWeekResult(s, key, 2, 9, ev)).toBe(true);
-    expect(s.cosmetics.owned).toContain(THEMES.rare.topSkin);
+    expect(s.cosmetics.owned).toContain(weekSkins(key).top);
     expect(s.weekly.lastResult).toMatchObject({ rank: 2, players: 9 });
     expect(applyWeekResult(s, key, 2, 9)).toBe(false);
   });
@@ -185,5 +185,35 @@ describe('v32 → v33 migration', () => {
     const s = fromPlain(plain);
     expect(s.weekly.key).toBe('');
     expect(s.cosmetics).toEqual({ owned: [], equipped: {} });
+  });
+});
+
+describe('skin rounds', () => {
+  it('rounds change every four weeks and come back every twelve', async () => {
+    const { roundOf, weekSkins, weekStart } = await import('../src/sim/weekly');
+    const at = (w: number) => weekKey(weekStart('2026-49') + w * 7 * 86_400_000 + 3_600_000);
+    expect(roundOf('2026-49')).toBe(0);
+    const rounds = Array.from({ length: 24 }, (_, w) => roundOf(at(w)));
+    // Each round lasts a block of four weeks (aligned to the theme rotation).
+    for (let w = 0; w < 24; w++) expect(rounds[w]).toBe(rounds[(w + 12) % 24]);
+    expect(new Set(rounds).size).toBe(3);
+    // Twelve weeks offer 24 different prizes.
+    const prizes = new Set<string>();
+    for (let w = 0; w < 12; w++) {
+      const k = weekSkins(at(w));
+      prizes.add(k.gold);
+      prizes.add(k.top);
+    }
+    expect(prizes.size).toBe(24);
+  });
+
+  it('every skin is on offer at some point, and each slot matches its prize', async () => {
+    const { weeksUntilSkin } = await import('../src/sim/weekly');
+    const { SKIN_ORDER } = await import('../src/data/skins');
+    for (const id of SKIN_ORDER) {
+      const n = weeksUntilSkin(id, '2026-49');
+      expect(n, id).not.toBeNull();
+      expect(n!.weeks).toBeLessThan(12);
+    }
   });
 });

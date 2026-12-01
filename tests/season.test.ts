@@ -186,7 +186,7 @@ describe('Legacy tree: ranks, flyway branches and the free refund', () => {
     const s = createInitialState(5);
     s.legacy.stars = 50;
     expect(buyPerk(s, 'prairieWind')).toBe(false);
-    expect(buyPerk(s, 'cypressCalls')).toBe(true);
+    expect(buyPerk(s, 'echoCall')).toBe(true);
     s.legacy.flyways.central = true;
     expect(buyPerk(s, 'prairieWind')).toBe(true);
     expect(buyPerk(s, 'bigSky')).toBe(false); // needs Cornfield Deals first
@@ -196,7 +196,7 @@ describe('Legacy tree: ranks, flyway branches and the free refund', () => {
     const s = createInitialState(5);
     s.legacy.stars = 20;
     buyPerk(s, 'earlyRiser');
-    buyPerk(s, 'cypressCalls');
+    buyPerk(s, 'echoCall');
     expect(s.legacy.stars).toBe(17);
     expect(respecPerks(s)).toBe(3);
     expect(s.legacy.stars).toBe(20);

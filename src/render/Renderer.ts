@@ -52,6 +52,9 @@ export class Renderer {
   onTap: ((t: TapTarget) => void) | null = null;
   /** DOM label that follows the hint ring. */
   private hintEl: HTMLDivElement | null = null;
+  /** "+N more on the water": birds waiting that a busy marsh doesn't draw. */
+  private waterEl: HTMLDivElement | null = null;
+  private waterText = '';
   private hintText = '';
 
   /** True while frames are being drawn (tab visible, initialised). */
@@ -133,6 +136,10 @@ export class Renderer {
       const p = e.global;
       this.onTap?.(this.view.pick(p.x, p.y));
     });
+    this.waterEl = document.createElement('div');
+    this.waterEl.className = 'scene-water';
+    this.waterEl.setAttribute('aria-hidden', 'true');
+    this.host.appendChild(this.waterEl);
     this.hintEl = document.createElement('div');
     this.hintEl.className = 'scene-hint';
     this.hintEl.setAttribute('aria-hidden', 'true');
@@ -258,6 +265,7 @@ export class Renderer {
       motion: this.options.motion,
     });
     this.placeHint();
+    this.placeWater(dt);
   }
 
   /** Switch which hunting ground is on screen. */
@@ -281,6 +289,26 @@ export class Renderer {
       sc.root.position.set(0, 0);
     }
     this.view.sync(this.runner.state);
+  }
+
+  private placeWater(dt: number): void {
+    const el = this.waterEl;
+    if (!el) return;
+    const info = this.view.ducks.hiddenOnWater(dt);
+    const text = info ? `+${info.n} more on the water` : '';
+    if (text !== this.waterText) {
+      this.waterText = text;
+      if (text) el.textContent = text;
+      el.classList.toggle('is-on', text !== '');
+    }
+    if (info) {
+      const w = this.app.screen.width;
+      const half = el.offsetWidth / 2 + 8;
+      const x = Math.max(half, Math.min(w - half, info.at.x));
+      // Kept clear of the panels at the bottom of the screen.
+      const y = Math.min(info.at.y, this.app.screen.height * 0.71);
+      el.style.transform = `translate(${x.toFixed(0)}px, ${y.toFixed(0)}px) translate(-50%, -100%)`;
+    }
   }
 
   private placeHint(): void {

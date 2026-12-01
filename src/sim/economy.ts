@@ -10,7 +10,7 @@ import { stageFor } from '../data/calendar';
 import { PATCH_COIN_BONUS } from '../data/achievements';
 import Decimal from 'break_infinity.js';
 import {
-  ACRES, STANDS, BAY, BOT_MILESTONES, BOTS, DECOYS, FIELD, GROUND_LODGE, HUNT, TIMBER, LEDGER, MILESTONE_MULTIPLIER, RELIABILITY_CAP, RELIABILITY_PER_LEVEL, SPECIES,
+  ACRES, STANDS, BAY, GOLDEN, BOT_MILESTONES, BOTS, DECOYS, FIELD, GROUND_LODGE, HUNT, TIMBER, LEDGER, MILESTONE_MULTIPLIER, RELIABILITY_CAP, RELIABILITY_PER_LEVEL, SPECIES,
   type BotId, type GroundId, type SpeciesId,
 } from '../data/economy';
 import type { EventSink } from './events';
@@ -213,6 +213,15 @@ export function incomingPatience(state: GameState, g: GroundId = 'marsh'): numbe
   if (g !== 'marsh') return GROUND_PARAMS[g].incomingPatience * rungFx(state, g).patience * steady;
   const base = HUNT.incomingPatience + UPGRADE_EFFECTS.decoyQualityPatience * (state.upgrades.decoyQuality ?? 0) + (state.legacy.perks.keenEyes ? 5 : 0);
   return base * rungFx(state).patience * steady;
+}
+
+/** How long a golden flock waits: its own patience, lifted by the same bonuses as any flock. */
+export function goldenPatience(state: GameState, g: GroundId = 'marsh'): { incoming: number; committed: number } {
+  const P = GROUND_PARAMS[g];
+  return {
+    incoming: GOLDEN.incomingPatience * Math.max(1, incomingPatience(state, g) / P.incomingPatience),
+    committed: GOLDEN.committedPatience * Math.max(1, committedPatience(state, g) / P.committedPatience),
+  };
 }
 
 /** Seconds a called flock works the decoys before flaring off. */

@@ -287,7 +287,7 @@ export function App({ hud: hudStore, prefs: prefsStore, controls, onPrefs, onSce
               <h3>Leaderboard</h3>
               <button class="icon-btn icon-btn--dark" onClick={() => setBoard(false)} aria-label="Close the leaderboard">✕</button>
             </header>
-            <Leaderboard controls={controls} notation={n} theme={hud.weekly.theme} />
+            <Leaderboard controls={controls} notation={n} theme={hud.weekly.theme} topSkin={hud.weekly.topSkin} />
           </div>
         </div>
       )}

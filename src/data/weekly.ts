@@ -14,18 +14,42 @@ export interface ThemeDef {
   counts: string;
   /** The score's unit ("geese"). */
   unit: string;
-  /** Skin for reaching Gold. */
-  goldSkin: SkinId;
-  /** Skin for the top three on the week's board. */
-  topSkin: SkinId;
 }
 
 export const THEMES: Record<ThemeId, ThemeDef> = {
-  goose: { id: 'goose', name: 'Goose Week', counts: 'Every goose you bring in counts.', unit: 'geese', goldSkin: 'snowDecoys', topSkin: 'ganderBorder' },
-  golden: { id: 'golden', name: 'Golden Week', counts: 'Every golden flock you shoot yourself counts.', unit: 'golden flocks', goldSkin: 'brassCollar', topSkin: 'gildedLodge' },
-  rare: { id: 'rare', name: 'Rare Bird Week', counts: 'Every rare or legendary bird you bring in counts.', unit: 'rare birds', goldSkin: 'clearSpring', topSkin: 'plumeBorder' },
-  bag: { id: 'bag', name: 'Big Bag Week', counts: 'Your best single day this week counts.', unit: 'birds in a day', goldSkin: 'rustCoats', topSkin: 'duskPond' },
+  goose: { id: 'goose', name: 'Goose Week', counts: 'Every goose you bring in counts.', unit: 'geese' },
+  golden: { id: 'golden', name: 'Golden Week', counts: 'Every golden flock you shoot yourself counts.', unit: 'golden flocks' },
+  rare: { id: 'rare', name: 'Rare Bird Week', counts: 'Every rare or legendary bird you bring in counts.', unit: 'rare birds' },
+  bag: { id: 'bag', name: 'Big Bag Week', counts: 'Your best single day this week counts.', unit: 'birds in a day' },
 };
+
+/**
+ * The prizes change every round of four themes, and come back every three
+ * rounds (twelve weeks): Gold in a theme's week gives its `gold` skin; the top
+ * three on the week's board win its `top` skin.
+ */
+export const ROUND_SKINS: readonly Record<ThemeId, { gold: SkinId; top: SkinId }>[] = [
+  {
+    goose: { gold: 'snowDecoys', top: 'ganderBorder' },
+    golden: { gold: 'brassCollar', top: 'gildedLodge' },
+    rare: { gold: 'clearSpring', top: 'plumeBorder' },
+    bag: { gold: 'rustCoats', top: 'duskPond' },
+  },
+  {
+    goose: { gold: 'canadaDecoys', top: 'cattailFrame' },
+    golden: { gold: 'leatherCollar', top: 'cedarLodge' },
+    rare: { gold: 'moonlitBay', top: 'woodDuckFrame' },
+    bag: { gold: 'oliveCoats', top: 'autumnPond' },
+  },
+  {
+    goose: { gold: 'blueGooseDecoys', top: 'honkerFrame' },
+    golden: { gold: 'silverCollar', top: 'sunsetLodge' },
+    rare: { gold: 'glacierWater', top: 'harlequinFrame' },
+    bag: { gold: 'navyCoats', top: 'cranberryBog' },
+  },
+];
+/** The week the first round's prizes were offered (round numbers count from here). */
+export const ROUND_ONE_WEEK = '2026-49';
 
 /** The order themes take, week after week. */
 export const THEME_ORDER: readonly ThemeId[] = ['goose', 'golden', 'rare', 'bag'];

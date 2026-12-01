@@ -5330,9 +5330,17 @@ img { object-fit: contain; max-width: 100%; }
 .skin-row.is-worn { background: rgba(124, 143, 90, 0.16); box-shadow: 0 0 0 1px rgba(93, 116, 72, 0.45); }
 
 /* Picture frames from skins (round the avatar and on the leaderboard). */
-.avatar-btn.frame-ganderBorder { outline: 3px double #8a7a64; outline-offset: -4px; }
-.avatar-btn.frame-plumeBorder { outline: 3px double #3f7f8a; outline-offset: -4px; }
 .board-frame { display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 50%; vertical-align: middle; }
-.board-frame.frame-ganderBorder { background: radial-gradient(circle, #f2efe6 35%, #8a7a64 40%); }
-.board-frame.frame-plumeBorder { background: radial-gradient(circle, #e2bf6c 35%, #3f7f8a 40%); }
 .skin-btn { min-width: 84px; }
+
+/* Birds waiting on the water that a busy marsh doesn't draw. */
+.scene-water {
+  position: absolute; left: 0; top: 0; z-index: 1;
+  padding: 3px 9px; border-radius: 999px;
+  background: rgba(45, 37, 32, 0.62); color: var(--c-cream);
+  font-size: 11.5px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums;
+  pointer-events: none; opacity: 0; transition: opacity 0.4s ease;
+}
+.scene-water.is-on { opacity: 0.92; }
+.reduce-motion .scene-water { transition: none; }
+.plot-row__links { display: flex; gap: 12px; flex-wrap: wrap; }

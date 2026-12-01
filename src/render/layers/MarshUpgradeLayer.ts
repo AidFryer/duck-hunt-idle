@@ -13,9 +13,16 @@ export class PlotsLayer implements Layer {
   private readonly g = new Graphics();
   private l!: SceneLayout;
   private key = '';
-  private plots: { crop: CropId | null; growth: number }[] = [];
+  private plots: { crop: CropId | null; crop2?: CropId | null; growth: number }[] = [];
 
-  constructor() {
+  /**
+   * @param slots where each plot stands, as fractions of the screen width
+   * @param drop how far below the horizon the plots' ground is (share of the land/water below it)
+   */
+  constructor(
+    private readonly slots: (i: number) => [number, number] = (i) => [0.22 + i * 0.19, 0.38 + i * 0.19],
+    private readonly drop = 0,
+  ) {
     this.view.addChild(this.g);
   }
 
@@ -25,8 +32,8 @@ export class PlotsLayer implements Layer {
   }
 
   /** Food plots along the far bank; redrawn as they grow. */
-  setPlots(plots: { crop: CropId | null; growth: number }[], open: number): void {
-    const shown = plots.slice(0, open).map((p) => ({ crop: p.crop, growth: Math.round(p.growth * 10) / 10 }));
+  setPlots(plots: { crop: CropId | null; crop2?: CropId | null; growth: number }[], open: number): void {
+    const shown = plots.slice(0, open).map((p) => ({ crop: p.crop, crop2: p.crop2 ?? null, growth: Math.round(p.growth * 10) / 10 }));
     const key = JSON.stringify(shown);
     if (!this.l || key === this.key) return;
     this.key = key;
@@ -35,15 +42,26 @@ export class PlotsLayer implements Layer {
   }
 
   private draw(): void {
-    const { w, horizon: hz, scale: s } = this.l;
+    const { w, h, horizon: hz0, scale: s } = this.l;
+    const hz = hz0 + (h - hz0) * this.drop;
     const g = this.g.clear();
     this.plots.forEach((p, i) => {
       if (!p.crop) return;
-      const look = CROPS[p.crop].look;
-      const x0 = w * (0.22 + i * 0.19);
-      const x1 = x0 + w * 0.16;
+      const [f0, f1] = this.slots(i);
+      // A second crop (Double Crop) takes the back third of the plot.
+      const parts: [CropId, number, number][] = p.crop2
+        ? [[p.crop, w * f0, w * (f0 + (f1 - f0) * 0.66)], [p.crop2, w * (f0 + (f1 - f0) * 0.66), w * f1]]
+        : [[p.crop, w * f0, w * f1]];
+      parts.forEach(([crop, x0, x1], part) => this.drawCrop(g, crop, x0, x1, hz, s, p.growth, 61 + i * 7 + part));
+    });
+  }
+
+  private drawCrop(g: Graphics, crop: CropId, x0: number, x1: number, hz: number, s: number, growth: number, seed: number): void {
+    {
+      const p = { growth };
+      const look = CROPS[crop].look;
       const grow = 0.25 + p.growth * 0.75;
-      const rnd = seededRandom(61 + i);
+      const rnd = seededRandom(seed);
       const n = Math.round(((x1 - x0) / (3.2 * s)) * grow);
       for (let k = 0; k < n; k++) {
         const x = x0 + rnd() * (x1 - x0);
@@ -66,7 +84,7 @@ export class PlotsLayer implements Layer {
         else if (look.style === 'tall') g.ellipse(x + lean + 1 * s, base - h * 0.6, 1.2 * s, 2.6 * s).fill(look.head);
         else g.ellipse(x + lean, base - h, 1.1 * s, 2 * s).fill(look.head);
       }
-    });
+    }
   }
 
   update(f: FrameContext): void {

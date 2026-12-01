@@ -54,6 +54,8 @@ export interface GameControls {
   /** Fish a drifting decoy out of the water (a small gift). */
   claimDrifter(): boolean;
   plantCrop(g: GroundId, plot: number, crop: CropId): boolean;
+  /** Double Crop: a second crop in a planted plot. */
+  plantSecondCrop(g: GroundId, plot: number, crop: CropId): boolean;
   /** Claim a finished task on the Daily Hunt Board. */
   claimTask(i: number): boolean;
   /** Claim the weekly challenge's next tier (Bronze, Silver, Gold). */

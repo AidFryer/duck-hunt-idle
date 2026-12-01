@@ -14,7 +14,7 @@ import { NEW_GAME_DAY_TIME } from '../data/dayCycle';
 import { ACRES, STANDS, BOT_ORDER, FOREMAN, JOB_ORDER, START, type BotId, type JobId, type ProblemKind, type Slot, type SpeciesId } from '../data/economy';
 
 /** Bump when the save shape changes, and add a migration in save.ts. */
-export const SAVE_VERSION = 35;
+export const SAVE_VERSION = 36;
 
 /** One flyway's mastery challenges (see data/mastery.ts). */
 export interface FlywayMastery {
@@ -399,6 +399,8 @@ export interface DailyTask {
 /** One food plot: its crop, how far grown (0–1) and its level (0 = never planted). */
 export interface PlotState {
   crop: CropId | null;
+  /** Double Crop (a Legacy perk): a second crop in the same plot, at half strength. */
+  crop2?: CropId | null;
   growth: number;
   level: number;
 }

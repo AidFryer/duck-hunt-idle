@@ -5,6 +5,8 @@ import { clamp, seededRandom } from '../../util/math';
 import { LODGE_SIZE, lodgeAnchors } from '../assets/painters';
 import type { TextureLibrary } from '../assets/TextureLibrary';
 import type { FrameContext, Layer, SceneLayout } from '../types';
+import type { WingId } from '../../data/wings';
+import { drawWingsBack, drawWingsFront, tierOf } from './WingsArt';
 
 /**
  * The lodge's bank on the left: grassy mound, the lodge itself with its
@@ -22,6 +24,12 @@ export class ShoreLayer implements Layer {
   lodgeTint = 0xffffff;
   private readonly glowRefl: Sprite;
   private readonly bankRefl: Graphics;
+  /** Lodge wings: behind the lodge, and out on the water past the dock. */
+  private readonly wingsBack = new Graphics();
+  private readonly wingsFront = new Graphics();
+  private readonly wingsBackRefl: Graphics;
+  private readonly wingsFrontRefl: Graphics;
+  private wingsKey = '';
   private lodgeScale = 1;
   private level = 3;
   private lodgeX = 0;
@@ -33,7 +41,7 @@ export class ShoreLayer implements Layer {
     this.glow = new Sprite(tex.get('lodgeGlow'));
     this.glow.anchor.copyFrom(this.lodge.anchor);
     this.glow.blendMode = 'add';
-    this.lit.addChild(this.bank, this.lodge);
+    this.lit.addChild(this.bank, this.wingsBack, this.lodge, this.wingsFront);
     this.view.addChild(this.lit, this.glow);
 
     this.bankRefl = new Graphics(this.bank.context);
@@ -42,7 +50,9 @@ export class ShoreLayer implements Layer {
     this.glowRefl = new Sprite(tex.get('lodgeGlow'));
     this.glowRefl.anchor.copyFrom(this.lodge.anchor);
     this.glowRefl.blendMode = 'add';
-    this.reflection.addChild(this.bankRefl, this.lodgeRefl, this.glowRefl);
+    this.wingsBackRefl = new Graphics(this.wingsBack.context);
+    this.wingsFrontRefl = new Graphics(this.wingsFront.context);
+    this.reflection.addChild(this.bankRefl, this.wingsBackRefl, this.lodgeRefl, this.wingsFrontRefl, this.glowRefl);
   }
 
   layout(l: SceneLayout): void {
@@ -96,6 +106,16 @@ export class ShoreLayer implements Layer {
     this.lodgeRefl.scale.set(this.lodgeScale, -this.lodgeScale * 0.8);
     this.glowRefl.position.copyFrom(this.lodgeRefl.position);
     this.glowRefl.scale.copyFrom(this.lodgeRefl.scale);
+    // Wings use the lodge painting's units: origin at its top-left.
+    const top = ground - LODGE_SIZE.ground * this.lodgeScale;
+    for (const wg of [this.wingsBack, this.wingsFront]) {
+      wg.position.set(lodgeX, top);
+      wg.scale.set(this.lodgeScale);
+    }
+    for (const wg of [this.wingsBackRefl, this.wingsFrontRefl]) {
+      wg.position.set(lodgeX, ground + 10 * s + LODGE_SIZE.ground * this.lodgeScale * 0.8);
+      wg.scale.set(this.lodgeScale, -this.lodgeScale * 0.8);
+    }
     this.bankRefl.scale.y = -0.6;
     this.bankRefl.y = (ground + 14 * s) * 1.6;
 
@@ -118,6 +138,15 @@ export class ShoreLayer implements Layer {
     };
   }
 
+  /** Draw the lodge's wings (only when a level changes). */
+  setWings(wings: Partial<Record<WingId, number>>): void {
+    const key = (['eastWing', 'mapLibrary', 'longPorch', 'kennelHouse'] as const).map((w) => tierOf(wings[w] ?? 0)).join('');
+    if (key === this.wingsKey) return;
+    this.wingsKey = key;
+    drawWingsBack(this.wingsBack, wings);
+    drawWingsFront(this.wingsFront, wings);
+  }
+
   /** Swap the lodge art when it's rebuilt. */
   setLevel(level: number): void {
     if (level === this.level) return;
@@ -131,12 +160,15 @@ export class ShoreLayer implements Layer {
     const { sky, time } = f;
     this.lit.tint = sky.light;
     this.lodge.tint = this.lodgeTint;
+    this.wingsBack.tint = this.wingsFront.tint = this.lodgeTint;
     // Lamps come on as the light fades; a gentle flicker.
     const flicker = 0.92 + 0.08 * Math.sin(time * 7.3) * Math.sin(time * 3.1 + 1);
     this.glow.alpha = clamp(sky.darkness * 1.3 + 0.08, 0, 1) * flicker;
     const reflTint = lerpColor(shadeColor(sky.light, 0.55), sky.waterTop, 0.45);
     this.lodgeRefl.tint = reflTint;
     this.lodgeRefl.alpha = 0.38;
+    this.wingsBackRefl.tint = this.wingsFrontRefl.tint = reflTint;
+    this.wingsBackRefl.alpha = this.wingsFrontRefl.alpha = 0.38;
     this.glowRefl.alpha = this.glow.alpha * 0.45;
     this.bankRefl.tint = reflTint;
     this.bankRefl.alpha = 0.35;

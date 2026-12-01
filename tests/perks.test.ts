@@ -67,7 +67,7 @@ describe('Legacy perks that change play', () => {
     s.legacy.perks.seedBank = 1;
     s.season.coins = new Decimal(1e12);
     closeSeason(s, t);
-    expect(s.plots[0]).toEqual({ crop: 'millet', growth: 0, level: 4 });
+    expect(s.plots[0]).toEqual({ crop: 'millet', crop2: null, growth: 0, level: 4 });
   });
 
   it('Second Classroom runs two lessons at once', () => {

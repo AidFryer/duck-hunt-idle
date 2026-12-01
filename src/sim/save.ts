@@ -1,4 +1,4 @@
-import { RETIRED_PERKS } from '../data/legacy';
+import { RETIRED_BRANCH_PERKS, RETIRED_PERKS } from '../data/legacy';
 import { evaluateWorkflow } from './workflow';
 import type { WorkflowLink, WorkflowNode } from './state';
 import { LODGE_LEVELS } from '../data/progression';
@@ -294,6 +294,17 @@ const MIGRATIONS: Record<number, (s: Json) => Json> = {
       schooling: { ...schooling, lesson2: schooling.lesson2 ?? null },
       version: 35,
     };
+  },
+  // v36: three flyway-branch perks make way for ones that change play: their stars come back.
+  35: (s) => {
+    const legacy = (s.legacy ?? {}) as { stars?: number; perks?: Record<string, unknown>; refunded?: number };
+    const perks = { ...(legacy.perks ?? {}) };
+    let refund = 0;
+    for (const [id, cost] of Object.entries(RETIRED_BRANCH_PERKS)) {
+      if (perks[id]) refund += cost;
+      delete perks[id];
+    }
+    return { ...s, legacy: { ...legacy, perks, stars: (legacy.stars ?? 0) + refund, refunded: (legacy.refunded ?? 0) + refund }, version: 36 };
   },
 };
 

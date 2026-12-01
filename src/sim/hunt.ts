@@ -11,7 +11,7 @@ import { DISCOVERY, SPECIES, type SpeciesId } from '../data/species';
 import { WEATHER } from '../data/weather';
 import { checkAchievements, checkUnlocks } from './achievements';
 import { clockAt } from './clock';
-import { GROUND_PARAMS, birdValue, botReliability, committedPatience, extraFlockSize, flockDraw, groundOpen, incomingPatience, maxCommitted, maxIncoming, shotFraction, spreadSize } from './economy';
+import { GROUND_PARAMS, birdValue, botReliability, committedPatience, extraFlockSize, flockDraw, goldenPatience, groundOpen, incomingPatience, maxCommitted, maxIncoming, shotFraction, spreadSize } from './economy';
 import { checkPlans } from './progression';
 import { stepCrops } from './crops';
 import { UPGRADE_EFFECTS } from '../data/upgrades';
@@ -74,6 +74,8 @@ export function botCanDo(state: GameState, job: ActionJob): boolean {
   const js = JOB_STEP[job as JobId];
   if (!js || (js.step !== 'call' && js.step !== 'shoot')) return true;
   const h = ground(state, js.g);
+  // With the water full of birds, the crew holds fire until some are fetched (no shot is wasted).
+  if (js.step === 'shoot' && h.downed.length >= GROUND_PARAMS[js.g].maxDowned) return false;
   return (js.step === 'call' ? h.incoming : h.committed).some((f) => crewMayTake(state, f));
 }
 
@@ -171,6 +173,17 @@ function doActionInner(state: GameState, job: ActionJob, source: ActionSource | 
       h.committed.push(flock);
       if (g === 'marsh') state.stats.flocksCalled += 1;
       events.push({ type: 'flockCalled', flockId: flock.id, source: src, ...tag(g) });
+      // Echo Call: your own call brings a second circling flock in with it.
+      if (source === 'manual' && state.legacy.perks.echoCall && h.committed.length < maxCommitted(state, g)) {
+        const i = h.incoming.findIndex((f) => !f.golden);
+        if (i >= 0) {
+          const echo = h.incoming.splice(i, 1)[0]!;
+          echo.age = 0;
+          h.committed.push(echo);
+          if (g === 'marsh') state.stats.flocksCalled += 1;
+          events.push({ type: 'flockCalled', flockId: echo.id, source: src, ...tag(g) });
+        }
+      }
       break;
     }
     case 'shoot': {
@@ -195,8 +208,8 @@ function doActionInner(state: GameState, job: ActionJob, source: ActionSource | 
         state.season.coins = state.season.coins.add(coins);
         events.push({ type: 'goldenShot', coins, feathers, byCrew: true, ...tag(g) });
       }
-      const room = GROUND_PARAMS[g].maxDowned - h.downed.length;
-      const downed = Math.max(0, Math.min(room, Math.max(1, Math.ceil(flock.size * shotFraction(state, g)))));
+      // Every bird hit lands on the water (the crew only shoots when there's room; your own shots always count).
+      const downed = Math.max(1, Math.ceil(flock.size * shotFraction(state, g)));
       for (let i = 0; i < downed; i++) h.downed.push(flock.species);
       if (g === 'marsh') state.stats.shots += 1;
       events.push({ type: 'shot', flockId: flock.id, downed, source: src, ...tag(g) });
@@ -352,15 +365,23 @@ export function stepHunt(state: GameState, dt: number, activity: number, events:
 }
 
 /** Now and then, a golden flock (only while ducks are flying). */
+const hasGolden = (h: GroundState): boolean => h.incoming.some((f) => f.golden) || h.committed.some((f) => f.golden);
+
 function stepGolden(state: GameState, dt: number, activity: number, events: EventSink): void {
+  // Daylight only, but at a steady pace all day (not just in the morning rush).
   if (state.lodge < GOLDEN.fromLodge || activity < 0.25) return;
-  state.goldenTimer -= dt * activity * (FLYWAYS[state.flyway].goldenMult ?? 1) * carvingFx(state).golden * (1 + UPGRADE_EFFECTS.mapRoomGolden * (state.upgrades.mapRoom ?? 0));
+  state.goldenTimer -= dt * (FLYWAYS[state.flyway].goldenMult ?? 1) * carvingFx(state).golden * (1 + UPGRADE_EFFECTS.mapRoomGolden * (state.upgrades.mapRoom ?? 0));
   if (state.goldenTimer > 0) return;
-  state.goldenTimer = (GOLDEN.minGap + rand(state) * (GOLDEN.maxGap - GOLDEN.minGap));
-  const others = GROUND_ORDER.filter((x) => x !== 'marsh' && groundOpen(state, x));
-  const g: GroundId = others.length > 0 && rand(state) < GOLDEN.fieldShare ? others[Math.floor(rand(state) * others.length)]! : 'marsh';
+  // Only grounds without a golden flock already; if every ground has one, try again shortly.
+  const free = GROUND_ORDER.filter((x) => (x === 'marsh' || groundOpen(state, x)) && !hasGolden(ground(state, x)));
+  if (free.length === 0) {
+    state.goldenTimer = GOLDEN.retry;
+    return;
+  }
+  state.goldenTimer = GOLDEN.minGap + rand(state) * (GOLDEN.maxGap - GOLDEN.minGap);
+  const others = free.filter((x) => x !== 'marsh');
+  const g: GroundId = others.length > 0 && (!free.includes('marsh') || rand(state) < GOLDEN.fieldShare) ? others[Math.floor(rand(state) * others.length)]! : 'marsh';
   const h = ground(state, g);
-  if (h.incoming.some((f) => f.golden) || h.committed.some((f) => f.golden)) return;
   const P = GROUND_PARAMS[g];
   const species = pickSpecies(state, clockAt(state.clock.dayTime).hour, g);
   const raw = P.flockSizeMin + rand(state) * (P.flockSizeMax - P.flockSizeMin);
@@ -411,7 +432,8 @@ function stepGround(state: GameState, g: GroundId, dt: number, activity: number,
   for (const f of h.incoming) f.age += dt;
   for (const f of h.committed) f.age += dt;
   const wait = incomingPatience(state, g);
-  for (const left of h.incoming.filter((f) => f.age > (f.golden ? GOLDEN.incomingPatience : wait))) {
+  const gold = goldenPatience(state, g);
+  for (const left of h.incoming.filter((f) => f.age > (f.golden ? gold.incoming : wait))) {
     h.incoming.splice(h.incoming.indexOf(left), 1);
     rhythmMiss(state);
     events.push({ type: 'flockLeft', flockId: left.id, ...tag(g) });
@@ -429,7 +451,7 @@ function stepGround(state: GameState, g: GroundId, dt: number, activity: number,
     events.push({ type: 'flockReturned', flockId: back.id });
   }
   const hold = committedPatience(state, g);
-  for (const fl of h.committed.filter((f) => f.age > (f.golden ? GOLDEN.committedPatience : hold))) {
+  for (const fl of h.committed.filter((f) => f.age > (f.golden ? gold.committed : hold))) {
     h.committed.splice(h.committed.indexOf(fl), 1);
     state.stats.flocksFlared += 1;
     if (!fl.golden) state.stats.lostToday += 1;

@@ -78,7 +78,7 @@ function shapeKey(state: GameState): string {
   for (const [u, n] of Object.entries(state.upgrades)) k += `${u[0]}${n}`;
   k += `|${Object.keys(state.rungs).length}|${Object.keys(state.training).length}|${state.environment.weather}|`;
   k += `|${Object.values(state.cosmetics.equipped).join(',')}|${Object.values(state.wings).join(',')}|`;
-  for (const p of [...state.plots, ...state.groundPlots.timber, ...state.groundPlots.field, ...state.groundPlots.bay]) k += `${p.crop ?? '-'}${p.level},`;
+  for (const p of [...state.plots, ...state.groundPlots.timber, ...state.groundPlots.field, ...state.groundPlots.bay]) k += `${p.crop ?? '-'}${p.crop2 ?? ''}${p.level},`;
   return k;
 }
 

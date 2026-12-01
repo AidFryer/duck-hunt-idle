@@ -24,6 +24,7 @@ import { ReedLayer, type ReedClump } from './layers/ReedLayer';
 import { ShoreLayer } from './layers/ShoreLayer';
 import { PropsLayer } from './layers/PropsLayer';
 import { plotCount } from '../data/crops';
+import { openPlots } from '../sim/crops';
 import { LodgeLifeLayer } from './layers/LodgeLifeLayer';
 import { SkyLayer } from './layers/SkyLayer';
 import { WaterLayer } from './layers/WaterLayer';
@@ -128,7 +129,8 @@ export class MarshScene {
     const fgReeds = new ReedLayer(tex, 77, foregroundClumps, 0.62);
     this.seasonal = [land.view, midReeds.view, fgReeds.view];
     this.weather = new WeatherLayer(tex, this.fx);
-    this.plots = new PlotsLayer();
+    // Far grounds' plots stand toward the left, clear of the blind (and the bay's lighthouse).
+    this.plots = variant === 'marsh' ? new PlotsLayer() : new PlotsLayer((i) => [0.3 + i * 0.2, 0.46 + i * 0.2]);
     this.timber = new TimberLayer();
     this.fogs = [farFog, nearFog];
     const overlay = new OverlayLayer(tex);
@@ -144,10 +146,15 @@ export class MarshScene {
       this.sky, clouds, this.skeins, farFog, land, this.water, this.plots, shore, this.life, this.timber, this.props, midReeds, blind,
       this.drifter, this.ducks, this.crew, nearFog, this.fx, fgReeds, this.weather, this.hint, overlay,
     ];
+    // In the timber the plots stand in front of the trunks.
+    if (variant === 'timber') {
+      this.layers.splice(this.layers.indexOf(this.plots), 1);
+      this.layers.splice(this.layers.indexOf(this.timber) + 1, 0, this.plots);
+    }
     for (const layer of this.layers) this.root.addChild(layer.view);
     if (variant !== 'marsh') {
       // Far grounds: no lodge, porch or plots, just water, blind and birds.
-      for (const v of [shore.view, shore.reflection, this.props.view, this.props.reflection, this.life.view, this.plots.view]) v.visible = false;
+      for (const v of [shore.view, shore.reflection, this.props.view, this.props.reflection, this.life.view]) v.visible = false;
       this.crew.outpost = true;
       // Its own crew stands in for the marsh's caller, shooter and retriever.
       const [caller, blindBot, pup] = GROUND_CREW[variant];
@@ -325,7 +332,7 @@ export class MarshScene {
         return a;
       }
       case 'cropPlanted': {
-        const at = { x: this.layout.w * (0.3 + e.plot * 0.19), y: this.layout.horizon };
+        const at = { x: this.layout.w * (this.variant === 'marsh' ? 0.3 + e.plot * 0.19 : 0.38 + e.plot * 0.2), y: this.layout.horizon };
         this.fx.confetti(at.x, at.y, this.layout.scale * 0.8, 20);
         return at;
       }
@@ -363,9 +370,8 @@ export class MarshScene {
     this.crew.paint = eq.crew ? SKINS[eq.crew].color : 0xffffff;
     this.shore.lodgeTint = eq.lodge ? SKINS[eq.lodge].color : 0xffffff;
     if (this.variant === 'marsh') {
-      this.blind.setLooks(eq.decoys === 'snowDecoys'
-        ? ['decoy.species.snowGoose', 'decoy.species.snowGoose', 'decoy.species.blueGoose']
-        : ['decoy.drake', 'decoy.drake', 'decoy.hen']);
+      const keys = eq.decoys ? SKINS[eq.decoys].decoyKeys : undefined;
+      this.blind.setLooks(keys ? [...keys] : ['decoy.drake', 'decoy.drake', 'decoy.hen']);
     }
   }
 
@@ -396,13 +402,15 @@ export class MarshScene {
       for (const v of this.seasonal) v.tint = t;
     }
     this.shore.setLevel(state.lodge);
+    this.shore.setWings(state.wings);
     this.life.setLevel(state.lodge);
     this.props.sync(state);
     this.hint.target = chooseHint(state, g, this.ducks, this.hintLabels);
     const w = state.environment.weather;
     this.weather.weather = w;
     for (const f of this.fogs) f.weatherFog = WEATHER[w].fog;
-    this.plots.setPlots(state.plots, plotCount(state.lodge));
+    if (g === 'marsh') this.plots.setPlots(state.plots, plotCount(state.lodge));
+    else this.plots.setPlots(state.groundPlots[g], openPlots(state, g));
     // The Pin Oak Stand grows the flooded timber, not the home marsh.
     if (g === 'timber') {
       this.timber.setStand((state.upgrades.timber ?? 0) + state.stands - 1, state.upgrades.nestBoxes ?? 0, (state.upgrades.jonBoat ?? 0) > 0);

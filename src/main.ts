@@ -42,7 +42,7 @@ import { claimDrifter, drifterReady } from './sim/drifter';
 import { MarshScene } from './render/MarshScene';
 import { claimGuest } from './sim/guests';
 import { CARVINGS } from './data/carvings';
-import { levelPlot, plantCrop } from './sim/crops';
+import { levelPlot, plantCrop, plantSecondCrop } from './sim/crops';
 import { localDayKey } from './sim/daily';
 import { claimTask, refreshBoard, taskProgress } from './sim/dailyBoard';
 import { DAILY_KINDS } from './data/dailyTasks';
@@ -809,6 +809,12 @@ const controls: GameControls = {
   levelPlot(g, plot) {
     const ok = levelPlot(state, g, plot);
     hud.set(snapshot(state));
+    return ok;
+  },
+  plantSecondCrop(g, plot, crop) {
+    const ok = plantSecondCrop(state, g, plot, crop, runner.sink);
+    hud.set(snapshot(state));
+    if (ok) save();
     return ok;
   },
   plantCrop(g, plot, crop) {

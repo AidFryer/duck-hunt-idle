@@ -1,3 +1,5 @@
+import { PlotsLayer } from './layers/MarshUpgradeLayer';
+import { openPlots } from '../sim/crops';
 import { Container, Graphics, Sprite } from 'pixi.js';
 import { FIELD_BOTS, type BotId } from '../data/economy';
 import { WEATHER } from '../data/weather';
@@ -396,6 +398,8 @@ export class FieldScene {
   private readonly clouds: CloudLayer;
   private readonly land: LandLayer;
   private readonly fieldGround = new FieldGroundLayer();
+  /** The Goose Field's food plots, along the field edge below the fence. */
+  private readonly plots = new PlotsLayer((i) => [0.3 + i * 0.22, 0.46 + i * 0.22], 0.05);
   private readonly spread: FieldSpreadLayer;
   private readonly crew: FieldCrewLayer;
   private readonly weather: WeatherLayer;
@@ -427,7 +431,7 @@ export class FieldScene {
     this.hint = new HintLayer(this.ducks);
     this.fogs = [farFog, nearFog];
     const overlay = new OverlayLayer(tex);
-    this.layers = [this.sky, this.clouds, farFog, this.land, this.fieldGround, this.spread, this.crew, this.ducks, nearFog, this.fx, this.weather, this.hint, overlay];
+    this.layers = [this.sky, this.clouds, farFog, this.land, this.fieldGround, this.plots, this.spread, this.crew, this.ducks, nearFog, this.fx, this.weather, this.hint, overlay];
     for (const layer of this.layers) this.root.addChild(layer.view);
   }
 
@@ -450,6 +454,12 @@ export class FieldScene {
   handle(e: SimEvent): Point | null {
     const a = this.layout.anchors;
     switch (e.type) {
+      case 'cropPlanted': {
+        const l = this.layout;
+        const at = { x: l.w * (0.38 + e.plot * 0.22), y: l.horizon + (l.h - l.horizon) * 0.05 };
+        this.fx.confetti(at.x, at.y, l.scale * 0.8, 20);
+        return at;
+      }
       case 'volley':
         this.ducks.volley();
         this.fx.confetti(a.decoyCenter.x, a.decoyCenter.y - 60 * this.layout.scale, this.layout.scale, 30);
@@ -501,6 +511,7 @@ export class FieldScene {
     this.spread.reconcile(state.field.decoys, false);
     this.ducks.reconcileGround(state.field, state);
     this.crew.sync(state);
+    this.plots.setPlots(state.groundPlots.field, openPlots(state, 'field'));
     this.hint.target = chooseHint(state, 'field', this.ducks, this.hintLabels);
     const w = state.environment.weather;
     this.weather.weather = w;

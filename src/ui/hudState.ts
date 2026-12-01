@@ -10,7 +10,8 @@ import {
 import { SCHOOLING, TRACK_ORDER, type TrackId } from '../data/schooling';
 import { DAILY_KINDS } from '../data/dailyTasks';
 import { nextStreakDay, taskProgress, taskReward } from '../sim/dailyBoard';
-import { tierReward, weekEnd, weeklyReady } from '../sim/weekly';
+import { tierReward, weekEnd, weekKey, weeklyReady, weekSkins, weeksUntilSkin } from '../sim/weekly';
+import { SKIN_ORDER } from '../data/skins';
 import { canBuildWing, wingLevel, wingPrice, wingsOpen } from '../sim/wings';
 import { WING, WING_ORDER, type WingId } from '../data/wings';
 import type { ThemeId } from '../data/weekly';
@@ -52,7 +53,7 @@ import { successRate, throughput } from '../sim/metrics';
 import { foremanCapacity, retryChance, retryDelay } from '../sim/problems';
 import type { GameState, Problem } from '../sim/state';
 import { CROPS, cropsFor, plotCount, type CropId } from '../data/crops';
-import { canLevelPlot, canPlant, cropPrice, openPlots, plotFlockRate, plotLevelPrice, plotsOf } from '../sim/crops';
+import { canLevelPlot, canPlant, cropPrice, openPlots, plotFlockRate, plotLevelPrice, plotsOf, canPlantSecond } from '../sim/crops';
 import { COUNTER_LABEL, PLANS, RUNGS, SPECIES_DRAW, ladderFor, type CounterId, type Draw, type RungId } from '../data/progression';
 import { canBuildLodge, counter, lodgeDef, lodgeReady, nextLodge, rungPrice, rungReady, speciesAvailable, speciesNeeds } from '../sim/progression';
 
@@ -94,6 +95,9 @@ export interface PlotSnapshot {
   levelAffordable: boolean;
   gain: number;
   options: { crop: CropId; price: Price; affordable: boolean; birds: { id: SpeciesId; name: string; found: boolean }[] }[];
+  /** Double Crop: the second crop, and whether a second can go in. */
+  crop2: CropId | null;
+  second: { crop: CropId; price: Price; affordable: boolean }[] | null;
 }
 
 export interface PlotsSnapshot {
@@ -304,11 +308,19 @@ export interface HudSnapshot {
     /** When the week ends (ms). */
     endsAt: number;
     lastResult: { theme: ThemeId; rank: number; players: number } | null;
+    /** This week's prizes: Gold's skin and the top three's. */
+    goldSkin: SkinId;
+    topSkin: SkinId;
   };
   /** Lodge wings (after the Grand Lodge; kept through every season). */
   wings: { open: boolean; list: { id: WingId; level: number; max: number; price: Price; affordable: boolean }[] };
   /** Skins you own and the one worn in each spot. */
-  skins: { owned: SkinId[]; equipped: Partial<Record<SkinSlot, SkinId>> };
+  skins: {
+    owned: SkinId[];
+    equipped: Partial<Record<SkinSlot, SkinId>>;
+    /** When each skin is next on offer (weeks from now, which theme, Gold or top three). */
+    next: Partial<Record<SkinId, { weeks: number; theme: ThemeId; top: boolean }>>;
+  };
   /** Crew Schooling: each role's permanent rank, the next lesson, and the one in session. */
   schooling: {
     tracks: { id: TrackId; rank: number; max: number; next: { minutes: number; price: Price; affordable: boolean } | null }[];
@@ -461,6 +473,10 @@ function plotsSnap(state: GameState, g: GroundId): PlotsSnapshot {
       levelAffordable: canLevelPlot(state, g, i),
       gain: p.crop ? plotGain(state, g, i) : 0,
       options: cropsFor(state.flyway, g).map((c) => ({ crop: c, price: cropPrice(c, i), affordable: canPlant(state, g, i, c), birds: cropBirds(state, c) })),
+      crop2: p.crop2 ?? null,
+      second: state.legacy.perks.doubleCrop && p.crop
+        ? cropsFor(state.flyway, g).filter((c) => c !== p.crop).map((c) => ({ crop: c, price: cropPrice(c, i), affordable: canPlantSecond(state, g, i, c) }))
+        : null,
     })),
   };
 }
@@ -815,6 +831,10 @@ export function snapshot(state: GameState): HudSnapshot {
       rewards: [0, 1, 2].map((t) => tierReward(state, t)),
       endsAt: state.weekly.key ? weekEnd(state.weekly.key) : 0,
       lastResult: state.weekly.lastResult ? { theme: state.weekly.lastResult.theme, rank: state.weekly.lastResult.rank, players: state.weekly.lastResult.players } : null,
+      ...(() => {
+        const k = weekSkins(state.weekly.key || weekKey(Date.now()));
+        return { goldSkin: k.gold, topSkin: k.top };
+      })(),
     },
     wings: {
       open: wingsOpen(state),
@@ -823,7 +843,11 @@ export function snapshot(state: GameState): HudSnapshot {
         return { id, level, max: WING.maxLevel, price: wingPrice(level), affordable: canBuildWing(state, id) };
       }),
     },
-    skins: { owned: [...state.cosmetics.owned], equipped: { ...state.cosmetics.equipped } },
+    skins: {
+      owned: [...state.cosmetics.owned],
+      equipped: { ...state.cosmetics.equipped },
+      next: skinsNext(state.weekly.key || weekKey(Date.now())),
+    },
     schooling: {
       tracks: TRACK_ORDER.map((id) => {
         const rank = trackRank(state, id);
@@ -993,4 +1017,18 @@ function buyGuide(state: GameState, bots: Record<BotId, BotSnapshot>, acrePrice:
     }
   }
   return { limits, groundBirds, acreGain: acre, bestBuy: best };
+}
+
+/** When each skin is next on offer (worked out once per week). */
+let nextKey = '';
+let nextCache: HudSnapshot['skins']['next'] = {};
+function skinsNext(key: string): HudSnapshot['skins']['next'] {
+  if (key === nextKey) return nextCache;
+  nextKey = key;
+  nextCache = {};
+  for (const id of SKIN_ORDER) {
+    const n = weeksUntilSkin(id, key);
+    if (n) nextCache[id] = n;
+  }
+  return nextCache;
 }

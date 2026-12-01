@@ -112,6 +112,7 @@ function UpRow({ u, controls, notation, offline, rep }: { u: Up; controls: GameC
 function FoodPlots({ hud, g, controls, notation }: { hud: HudSnapshot; g: GroundId; controls: GameControls; notation: Notation }) {
   const p = hud.plots[g];
   const [picking, setPicking] = useState<number | null>(null);
+  const [picking2, setPicking2] = useState<number | null>(null);
   if (p.open === 0) {
     if (g !== 'marsh') return null;
     return (
@@ -142,13 +143,50 @@ function FoodPlots({ hud, g, controls, notation }: { hud: HudSnapshot; g: Ground
                     {plot.crop ? plotLine(plot, notation) : 'Empty. Pick a crop to plant.'}
                   </span>
                   {plot.crop && (
-                    <button class="link-btn plot-row__change" aria-expanded={open} onClick={() => setPicking(picking === i ? null : i)}>
-                      {open ? 'Keep this crop' : 'Change crop'}
-                    </button>
+                    <span class="plot-row__links">
+                      <button class="link-btn plot-row__change" aria-expanded={open} onClick={() => { setPicking(picking === i ? null : i); setPicking2(null); }}>
+                        {open ? 'Keep this crop' : 'Change crop'}
+                      </button>
+                      {plot.second && (
+                        <button class="link-btn plot-row__change" aria-expanded={picking2 === i} onClick={() => { setPicking2(picking2 === i ? null : i); setPicking(null); }}>
+                          {plot.crop2 ? `2nd: ${CROPS[plot.crop2].name}` : 'Add a second crop'}
+                        </button>
+                      )}
+                    </span>
                   )}
                 </div>
                 {plot.crop && <BuyButton price={plot.levelPrice} notation={notation} affordable={plot.levelAffordable} onBuy={() => controls.levelPlot(g, i)} />}
               </li>
+              {picking2 === i && plot.second && (
+                <li class="crop-picker">
+                  {plot.second.map((o) => {
+                    const on = plot.crop2 === o.crop;
+                    return (
+                      <div class={`crop-opt ${on ? 'is-on' : ''}`}>
+                        <div class="crop-opt__text">
+                          <strong>{CROPS[o.crop].name}</strong>
+                          <span>Half strength: {CROPS[o.crop].effect}</span>
+                        </div>
+                        {on ? (
+                          <span class="maxed">Planted</span>
+                        ) : (
+                          <BuyButton
+                            price={o.price}
+                            notation={notation}
+                            affordable={o.affordable}
+                            label={`Plant ${CROPS[o.crop].name} as a second crop`}
+                            onBuy={() => {
+                              const ok = controls.plantSecondCrop(g, i, o.crop);
+                              if (ok) setPicking2(null);
+                              return ok;
+                            }}
+                          />
+                        )}
+                      </div>
+                    );
+                  })}
+                </li>
+              )}
               {open && (
                 <li class="crop-picker">
                   {plot.options.map((o) => {
