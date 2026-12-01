@@ -1,5 +1,5 @@
 import Decimal from 'break_infinity.js';
-import { WING, WINGS, type WingId } from '../data/wings';
+import { WING, type WingId } from '../data/wings';
 import { canAfford, type Price } from './economy';
 import type { EventSink } from './events';
 import type { GameState } from './state';
@@ -43,5 +43,3 @@ export function wingFx(s: GameState): { coins: number; fetch: number; lessons: n
     flocks: 1 + WING.flocksPerLevel * (w.longPorch ?? 0),
   };
 }
-
-export const wingName = (id: WingId): string => WINGS[id].name;

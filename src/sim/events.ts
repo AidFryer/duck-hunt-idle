@@ -73,7 +73,6 @@ export type SimEvent =
   | { type: 'cropPlanted'; plot: number; crop: CropId; ground?: OtherGround }
   | { type: 'planEarned'; bot: BotId }
   | { type: 'rungBuilt'; rung: RungId }
-  | { type: 'dailyBonus'; coins: number; feathers: number }
   | { type: 'drifterClaimed'; coins: number; feathers: number }
   | { type: 'handBonus'; coins: number }
   | { type: 'standFlooded'; stands: number }

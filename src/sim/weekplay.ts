@@ -45,6 +45,7 @@ function snapshot(s: GameState) {
     rungs: Object.keys(s.rungs).length,
     species: Object.values(s.guide).filter((g) => (g?.count ?? 0) > 0).length,
     carvings: Object.keys(s.carvings).length,
+    wings: Object.values(s.wings).reduce((a, b) => a + (b ?? 0), 0),
     upgrades: Object.values(s.upgrades).filter((x) => x > 0).length,
     plots: s.plots.filter((p) => p.crop).length,
     field: s.unlocks.field !== undefined,
@@ -79,6 +80,7 @@ export function playWeeks(s: GameState, o: WeekOptions): WeekReport {
       if (now.rungs > prev.rungs) news.push(`+${now.rungs - prev.rungs} rung`);
       if (now.species > prev.species) news.push(`+${now.species - prev.species} bird`);
       if (now.carvings > prev.carvings) news.push('+carving');
+      if (now.wings > prev.wings) news.push(`+${now.wings - prev.wings} wing level`);
       if (now.upgrades > prev.upgrades) news.push(`+${now.upgrades - prev.upgrades} upgrade`);
       if (now.plots > prev.plots) news.push('+plot');
       if (now.field && !prev.field) news.push('GOOSE FIELD');

@@ -65,7 +65,3 @@ export const WORKFLOW = {
   dawnSpeed: 0.3,
   coldFlockSize: 1,
 } as const;
-
-export const NODE_NAMES: Record<JobNode, string> = {
-  scout: 'Scout', decoys: 'Set Decoys', call: 'Call', shoot: 'Shoot', retrieve: 'Retrieve', log: 'Log',
-};

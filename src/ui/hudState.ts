@@ -940,8 +940,6 @@ function row(state: GameState, p: Problem): ProblemRow {
   };
 }
 
-export const MAX_COMMITTED = HUNT.maxCommitted;
-export const SPECIES_DEFS = SPECIES;
 export const FOREMAN_LIMITS = FOREMAN;
 
 export function activityLabel(a: number): string {

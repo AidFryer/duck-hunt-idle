@@ -12,10 +12,10 @@ export function ProblemLog({ hud, controls, onClose }: { hud: HudSnapshot; contr
   const autoPct = ps.byYou + ps.byForeman > 0 ? Math.round((ps.byForeman / (ps.byYou + ps.byForeman)) * 100) : 0;
   return (
     <div class="drawer-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div class="drawer" role="dialog" aria-label="Problem Log" aria-modal="true">
+      <div class="drawer" role="dialog" aria-label="Stuck bots" aria-modal="true">
         <header class="drawer__head">
-          <h3>Problem Log</h3>
-          <button class="icon-btn icon-btn--dark" onClick={onClose} aria-label="Close problem log">✕</button>
+          <h3>Stuck bots</h3>
+          <button class="icon-btn icon-btn--dark" onClick={onClose} aria-label="Close stuck bots">✕</button>
         </header>
 
         <div class="log-stats">
@@ -31,12 +31,12 @@ export function ProblemLog({ hud, controls, onClose }: { hud: HudSnapshot; contr
         )}
 
         <section class="drawer__section">
-          <h4>Foreman settings</h4>
+          <h4>The foreman</h4>
           {f.hired ? (
             <>
               <Stepper
                 id="opt-retries"
-                label="Retries before asking you"
+                label="Goes back to a stuck bot this many times"
                 value={f.retries}
                 min={FOREMAN_LIMITS.retriesMin}
                 max={FOREMAN_LIMITS.retriesMax}
@@ -44,21 +44,21 @@ export function ProblemLog({ hud, controls, onClose }: { hud: HudSnapshot; contr
               />
               <Stepper
                 id="opt-backoff"
-                label="First wait (seconds)"
+                label="Gives it this many seconds first"
                 value={f.backoff}
                 min={FOREMAN_LIMITS.backoffMin}
                 max={FOREMAN_LIMITS.backoffMax}
                 onChange={(v) => controls.setForeman(f.retries, v)}
               />
               <p class="card__hint">
-                Each retry works {Math.round(f.chance * 100)}% of the time. Waits double each try:{' '}
-                {f.delays.map((d) => `${d.toFixed(1)}s`).join(', ')}. Longer waits fix more problems, but the bot stays stuck longer.
-                {f.capacity > 1 ? ` Your foremen handle ${f.capacity} problems at once.` : ' One problem at a time; more Foremen handle more.'}
+                "Most jams clear if you give 'em a minute." Each visit sorts it out {Math.round(f.chance * 100)}% of the time, and the foreman waits a bit longer each time ({f.delays.map((d) => `${d.toFixed(0)}s`).join(', ')}).
+                Waiting longer fixes more, but the bot sits idle meanwhile. If it's still stuck after that, it's your turn.
+                {f.capacity > 1 ? ` Your foremen look after ${f.capacity} bots at once.` : ' One bot at a time; more Foremen look after more.'}
               </p>
               <p class="card__hint">So far the foreman has handled {autoPct}% of fixes.</p>
             </>
           ) : (
-            <p class="card__hint">Hire a Foreman Bot (Workshop) and it will retry stuck bots for you, with the retry count and wait you choose here.</p>
+            <p class="card__hint">Carve a Foreman Bot in the Workshop and it'll see to stuck bots for you. You choose how patient it is here.</p>
           )}
         </section>
 

@@ -9,7 +9,7 @@ import { THEMES, TIER_NAMES } from '../../data/weekly';
 import { SKINS } from '../../data/skins';
 
 /** The Daily Hunt Board: three small tasks a day, and the streak for finishing them all. */
-export function DailyBoard({ hud, controls, notation }: { hud: HudSnapshot; controls: GameControls; notation: Notation }) {
+export function DailyBoard({ hud, controls, notation, onBoard }: { hud: HudSnapshot; controls: GameControls; notation: Notation; onBoard?: () => void }) {
   const d = hud.daily;
   const n = (v: number) => formatNumber(v, notation);
   return (
@@ -53,7 +53,7 @@ export function DailyBoard({ hud, controls, notation }: { hud: HudSnapshot; cont
           />
         ))}
       </ul>
-      {hud.weekly.key && <WeeklyCard hud={hud} controls={controls} notation={notation} />}
+      {hud.weekly.key && <WeeklyCard hud={hud} controls={controls} notation={notation} onBoard={onBoard} />}
     </div>
   );
 }
@@ -67,7 +67,7 @@ function timeLeft(ms: number): string {
 }
 
 /** The weekly challenge: one theme a week, Bronze/Silver/Gold of your own, and a prize for the top three online. */
-function WeeklyCard({ hud, controls, notation }: { hud: HudSnapshot; controls: GameControls; notation: Notation }) {
+function WeeklyCard({ hud, controls, notation, onBoard }: { hud: HudSnapshot; controls: GameControls; notation: Notation; onBoard?: () => void }) {
   const w = hud.weekly;
   const th = THEMES[w.theme];
   const n = (v: number) => formatNumber(v, notation);
@@ -120,6 +120,11 @@ function WeeklyCard({ hud, controls, notation }: { hud: HudSnapshot; controls: G
         Reach Silver, then finish in the top three on the online board, to win the <strong>{SKINS[w.topSkin].name}</strong> ({SKINS[w.topSkin].effect} while worn).
         {last && <> Last week ({THEMES[last.theme].name}) you placed #{last.rank} of {last.players}.</>}
       </p>
+      {onBoard && (
+        <button class="btn btn--small week-board-btn" onClick={onBoard}>
+          <Icon name="podium" size={15} /> See the leaderboard
+        </button>
+      )}
     </section>
   );
 }

@@ -63,7 +63,6 @@ export function App({ hud: hudStore, prefs: prefsStore, controls, onPrefs, onSce
   /** The ? in the sheet header: this tab's help, closed again on every tab switch. */
   const [help, setHelp] = useState(false);
   useEffect(() => setHelp(false), [tab]);
-  const [stageInfo, setStageInfo] = useState(false);
   const [welcomed, setWelcomed] = useState(false);
   const tutorialOn = !prefs.tutorialDone && hud.lifetimeBirds < 5 && hud.season.number === 1;
   const tStep = tutorialStep(hud, welcomed);
@@ -97,7 +96,7 @@ export function App({ hud: hudStore, prefs: prefsStore, controls, onPrefs, onSce
         <div class="floaters" ref={floatRef} aria-hidden="true" />
         <TopBar hud={hud} notation={n} onSettings={() => setSettings(true)} />
         <div class="toasts" ref={toastRef} aria-live="polite" />
-        <Moments greetName={hud.profile.name} onOpen={(f) => (f === 'guide' ? setGuide(true) : setTab((TABS.find((t) => TAB_FEATURE[t.id] === f)?.id ?? 'marsh') as TabId))} />
+        <Moments onOpen={(f) => (f === 'guide' ? setGuide(true) : setTab((TABS.find((t) => TAB_FEATURE[t.id] === f)?.id ?? 'marsh') as TabId))} />
         <RhythmMeter hud={hud} />
         <div class="side-rail">
           {hud.unlocks.guide && (
@@ -118,43 +117,38 @@ export function App({ hud: hudStore, prefs: prefsStore, controls, onPrefs, onSce
               <span class="bump" key={`t${hud.patches}`}>{hud.patches}</span>
             </button>
           )}
-          {controls.onlineStatus().enabled && (
-            <button class="rail-btn" onClick={() => setBoard(true)} aria-label="Leaderboard" title="Leaderboard">
-              <Icon name="podium" size={20} />
-            </button>
-          )}
-          {hud.problemStats.total > 0 && (
+          {/* Only when stuck bots need you (the Foreman's settings live in the Workshop). */}
+          {hud.needsYou > 0 && (
             <button
-              class={`rail-btn rail-btn--problems ${hud.needsYou ? 'is-alert' : ''}`}
+              class="rail-btn rail-btn--problems is-alert"
               onClick={() => setProblems(true)}
-              aria-label={`Problem Log: ${hud.openProblems} open`}
-              title="Problem Log"
+              aria-label={`${hud.needsYou} stuck bot${hud.needsYou > 1 ? 's' : ''} need you`}
+              title="Stuck bots"
             >
               <span class="rail-btn__mark" aria-hidden="true">!</span>
-              <span>{hud.openProblems}</span>
-            </button>
-          )}
-          {hud.specialDay && (
-            <button class="rail-btn rail-btn--day" onClick={() => setDayInfo(!dayInfo)} aria-expanded={dayInfo} aria-label={`Today: ${SPECIAL_DAYS[hud.specialDay].name}`} title={SPECIAL_DAYS[hud.specialDay].name}>
-              <Icon name={SPECIAL_DAYS[hud.specialDay].icon} size={18} />
-              <span>Today</span>
-            </button>
-          )}
-          {dayInfo && hud.specialDay && (
-            <button class="calendar-pop day-pop" onClick={() => setDayInfo(false)}>
-              <strong>{SPECIAL_DAYS[hud.specialDay].name}</strong>
-              <span>{SPECIAL_DAYS[hud.specialDay].effect}</span>
-              <em>Until tomorrow morning</em>
+              <span>{hud.needsYou}</span>
             </button>
           )}
           {hud.lodge.level >= 2 && (
-            <button class={`rail-btn rail-btn--stage rail-btn--${hud.calendar.id}`} onClick={() => setStageInfo(!stageInfo)} aria-expanded={stageInfo} aria-label={`Season calendar: ${hud.calendar.name}`} title="Season calendar">
-              <Icon name="leaf" size={18} />
-              <span>{hud.calendar.day}/{hud.calendar.of}</span>
+            <button
+              class={`rail-btn ${hud.specialDay ? 'rail-btn--day' : `rail-btn--stage rail-btn--${hud.calendar.id}`}`}
+              onClick={() => setDayInfo(!dayInfo)}
+              aria-expanded={dayInfo}
+              aria-label={`Today: ${hud.specialDay ? `${SPECIAL_DAYS[hud.specialDay].name}, ` : ''}${hud.calendar.name}, day ${hud.calendar.day} of ${hud.calendar.of}`}
+              title="Today on the marsh"
+            >
+              <Icon name={hud.specialDay ? SPECIAL_DAYS[hud.specialDay].icon : 'leaf'} size={18} />
+              <span>{hud.specialDay ? 'Today' : `${hud.calendar.day}/${hud.calendar.of}`}</span>
             </button>
           )}
-          {stageInfo && hud.lodge.level >= 2 && (
-            <button class={`calendar-pop calendar-pop--${hud.calendar.id}`} onClick={() => setStageInfo(false)}>
+          {dayInfo && hud.lodge.level >= 2 && (
+            <button class={`calendar-pop calendar-pop--${hud.calendar.id}`} onClick={() => setDayInfo(false)}>
+              {hud.specialDay && (
+                <>
+                  <strong>{SPECIAL_DAYS[hud.specialDay].name}</strong>
+                  <span>{SPECIAL_DAYS[hud.specialDay].effect} (until tomorrow morning)</span>
+                </>
+              )}
               <strong>{hud.calendar.name}</strong>
               <span>{hud.calendar.blurb}</span>
               <em>Day {hud.calendar.day} of {hud.calendar.of} · then {hud.calendar.nextName}</em>
@@ -214,7 +208,7 @@ export function App({ hud: hudStore, prefs: prefsStore, controls, onPrefs, onSce
           {tab === 'marsh' && (
             <MarshTab hud={hud} controls={controls} devTools={prefs.devTools} notation={n} ground={ground} tutorial={null} />
           )}
-          {activeOpen && tab === 'bots' && <BotsTab hud={hud} controls={controls} notation={n} />}
+          {activeOpen && tab === 'bots' && <BotsTab hud={hud} controls={controls} notation={n} onProblems={() => setProblems(true)} />}
           {activeOpen && tab === 'upgrades' && <UpgradesTab hud={hud} controls={controls} notation={n} />}
           {activeOpen && tab === 'workflows' && <TrainingTab hud={hud} controls={controls} notation={n} />}
           {activeOpen && tab === 'legacy' && <LegacyTab hud={hud} controls={controls} notation={n} />}
@@ -265,7 +259,7 @@ export function App({ hud: hudStore, prefs: prefsStore, controls, onPrefs, onSce
               <h3>The hunt board</h3>
               <button class="icon-btn icon-btn--dark" onClick={() => setDaily(false)} aria-label="Close the Daily Hunt Board">✕</button>
             </header>
-            <DailyBoard hud={hud} controls={controls} notation={n} />
+            <DailyBoard hud={hud} controls={controls} notation={n} onBoard={controls.onlineStatus().enabled ? () => { setDaily(false); setBoard(true); } : undefined} />
           </div>
         </div>
       )}

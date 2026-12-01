@@ -17,7 +17,7 @@ import { audio } from '../../audio/AudioEngine';
 
 type BuyMode = 1 | 10 | 'max';
 
-export function BotsTab({ hud, controls, notation }: { hud: HudSnapshot; controls: GameControls; notation: Notation }) {
+export function BotsTab({ hud, controls, notation, onProblems }: { hud: HudSnapshot; controls: GameControls; notation: Notation; onProblems?: () => void }) {
   const [mode, setMode] = useState<BuyMode>(1);
   const [openId, setOpenId] = useState<string | null>(null);
   const toggle = (id: string) => setOpenId((o) => (o === id ? null : id));
@@ -58,7 +58,7 @@ export function BotsTab({ hud, controls, notation }: { hud: HudSnapshot; control
           ) : (
             <ul class="ws-list">
               {g.ids.map((id) => (
-                <BotRow id={id} hud={hud} controls={controls} notation={notation} mode={mode} open={openId === id} onToggle={() => toggle(id)} />
+                <BotRow id={id} hud={hud} controls={controls} notation={notation} mode={mode} open={openId === id} onToggle={() => toggle(id)} onProblems={onProblems} />
               ))}
             </ul>
           )}
@@ -132,7 +132,7 @@ function showBot(hud: HudSnapshot, id: BotId): boolean {
 }
 
 /** One bot as a compact row; tap it to open the details, tune-up and ladder. */
-function BotRow({ id, hud, controls, notation, mode, open, onToggle }: { id: BotId; hud: HudSnapshot; controls: GameControls; notation: Notation; mode: BuyMode; open: boolean; onToggle: () => void }) {
+function BotRow({ id, hud, controls, notation, mode, open, onToggle, onProblems }: { id: BotId; hud: HudSnapshot; controls: GameControls; notation: Notation; mode: BuyMode; open: boolean; onToggle: () => void; onProblems?: () => void }) {
   const def = BOTS[id];
   const b = hud.bots[id];
   const plan = hud.plans[id];
@@ -199,7 +199,10 @@ function BotRow({ id, hud, controls, notation, mode, open, onToggle }: { id: Bot
             {ms && <div><dt>Next team-up</dt><dd>{b.owned}/{ms} → ×{formatNumber(b.multiplier * MILESTONE_MULTIPLIER, notation)}</dd></div>}
             {b.bench > 0 && <div><dt>Resting</dt><dd>{b.bench}</dd></div>}
           </dl>
-          {b.owned > 0 && <p class="card__hint">Drills for this bot are in the Training sheet.</p>}
+          {b.owned > 0 && id !== 'foreman' && <p class="card__hint">Crew Schooling (Training) makes this crew faster for good.</p>}
+          {id === 'foreman' && onProblems && (
+            <button class="btn btn--small" onClick={onProblems}>Foreman settings and stuck bots</button>
+          )}
           {rungs.length > 0 && <Ladder rungs={rungs} owned={b.owned} controls={controls} notation={notation} />}
         </div>
       )}

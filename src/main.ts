@@ -525,9 +525,6 @@ function onEvent(e: SimEvent, at: Point | null): void {
       if (at) feedback.pickup(formatNumber(e.coins, n), formatNumber(e.feathers, n), at.x, at.y - 30);
       audio.play?.('coin');
       break;
-    case 'dailyBonus':
-      pushMoment({ kind: 'daily', coins: e.coins, feathers: e.feathers });
-      break;
     case 'dailyTaskClaimed':
       audio.play?.('coin');
       break;

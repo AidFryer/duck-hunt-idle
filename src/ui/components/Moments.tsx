@@ -15,11 +15,11 @@ import { portrait } from '../portraits';
 import { LodgeArt } from './LodgeArt';
 
 /** Shows queued "new Field Guide entry" / "patch earned" cards one at a time. */
-export function Moments({ onOpen, greetName = '' }: { onOpen: (feature: string) => void; greetName?: string }) {
+export function Moments({ onOpen }: { onOpen: (feature: string) => void }) {
   const queue = useStore(moments);
   const m = queue[0];
   useEffect(() => {
-    if (!m || m.kind === 'feature' || m.kind === 'daily' || m.kind === 'lodge') return;
+    if (!m || m.kind === 'feature' || m.kind === 'lodge') return;
     const t = setTimeout(popMoment, m.kind === 'species' ? 2200 : m.kind === 'volley' ? 6500 : m.kind === 'patches' ? 4000 : 3000);
     return () => clearTimeout(t);
   }, [m]);
@@ -121,28 +121,6 @@ export function Moments({ onOpen, greetName = '' }: { onOpen: (feature: string) 
         <strong>{r.name}</strong>
         <span class="moment__desc">{r.effect}</span>
       </button>
-    );
-  }
-  if (m.kind === 'daily') {
-    return (
-      <div class="away-backdrop">
-        <div class="away-card stage-card" role="dialog" aria-label="First Light gift" key="daily">
-          <span class="moment__tag">First Light</span>
-          <h3>A new day on the marsh</h3>
-          <p class="away-card__gus">
-            "Mornin'{greetName ? `, ${greetName}` : ''}! Coffee's on, and the guests left a little something for you."
-            <span>— {KEEPER_NAME}</span>
-          </p>
-          <ul class="stage-card__points">
-            <li>+{formatNumber(m.coins)} coins</li>
-            <li>+{m.feathers} feathers</li>
-            <li>Come back tomorrow for another.</li>
-          </ul>
-          <div class="btn-row">
-            <button class="btn btn--primary" onClick={popMoment}>Thanks, Ray</button>
-          </div>
-        </div>
-      </div>
     );
   }
   if (m.kind === 'species') {

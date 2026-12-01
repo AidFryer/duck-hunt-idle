@@ -241,5 +241,5 @@ export const OFFLINE = {
    * While you're away the crew works at this fraction of its usual pace
    * (Ray naps too). Active sessions are where most progress happens.
    */
-  efficiency: 0.25,
+  efficiency: 0.5,
 } as const;

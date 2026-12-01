@@ -6,8 +6,6 @@ import { rhythmSnag, rhythmTarget } from '../src/sim/rhythm';
 import { claimDrifter, drifterReady, DRIFTER } from '../src/sim/drifter';
 import type { SimEvent } from '../src/sim/events';
 import { doAction } from '../src/sim/hunt';
-import { claimDailyBonus } from '../src/sim/daily';
-import { exportSave, importSave } from '../src/sim/save';
 import { createInitialState } from '../src/sim/state';
 import { advance } from '../src/sim/tick';
 
@@ -85,27 +83,6 @@ describe('discovering a species', () => {
     expect(pin && pin.type === 'newSpecies' && pin.coins).toBeGreaterThan(0);
     expect(s.currencies.coins.toNumber()).toBe(pin && pin.type === 'newSpecies' ? pin.coins : -1);
     expect(s.stats.lifetimeCoins.toNumber()).toBe(0); // a reward, not earnings
-  });
-});
-
-describe('First Light daily gift', () => {
-  it('skips the very first launch, then gives once per day', () => {
-    const s = createInitialState(1);
-    expect(claimDailyBonus(s, '2026-11-26')).toBe(0);
-    expect(claimDailyBonus(s, '2026-11-26')).toBe(0);
-    const ev: SimEvent[] = [];
-    const coins = claimDailyBonus(s, '2026-11-27', ev);
-    expect(coins).toBeGreaterThanOrEqual(100);
-    expect(ev[0]?.type).toBe('dailyBonus');
-    expect(claimDailyBonus(s, '2026-11-27')).toBe(0);
-  });
-
-  it('survives a save round-trip', () => {
-    const s = createInitialState(1);
-    claimDailyBonus(s, '2026-11-26');
-    const back = importSave(exportSave(s));
-    expect(back.meta.lastDailyBonus).toBe('2026-11-26');
-    expect(claimDailyBonus(back, '2026-11-26')).toBe(0);
   });
 });
 

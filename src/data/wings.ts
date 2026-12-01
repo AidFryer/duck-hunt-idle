@@ -46,8 +46,8 @@ export const WING = {
   fromLodge: 5,
   maxLevel: 10,
   /** Price of the first level, and × per level after. */
-  costCoins: 250_000_000,
-  costFeathers: 10_000_000,
+  costCoins: 100_000_000,
+  costFeathers: 4_000_000,
   costGrowth: 6,
   coinsPerLevel: 0.04,
   fetchPerLevel: 0.04,

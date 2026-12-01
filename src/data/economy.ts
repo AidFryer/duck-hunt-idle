@@ -431,8 +431,6 @@ export const GROUND_CREW: Record<GroundId, readonly BotId[]> = {
   field: ['flagger', 'layout', 'fieldDog'],
   bay: ['bCaller', 'bBlind', 'bPup'],
 };
-/** Bots that help every ground from the lodge. */
-export const LODGE_CREW: readonly BotId[] = ['ledger', 'scout', 'foreman', 'tinker'];
 export type CrewId = GroundId | 'lodge';
 /** Which crew a bot belongs to. */
 export function crewOf(bot: BotId): CrewId {
@@ -499,14 +497,6 @@ export const RHYTHM = {
   missPenalty: 0.03,
   /** Seconds after your last tap that your hand still counts as "in the hunt". */
   handWindow: 10,
-} as const;
-
-/** First Light: a once-a-day welcome gift. */
-export const DAILY = {
-  /** Minimum coins, and how many seconds of current income the gift is worth. */
-  minCoins: 100,
-  incomeSeconds: 300,
-  feathers: 20,
 } as const;
 
 export const SCOUT = {

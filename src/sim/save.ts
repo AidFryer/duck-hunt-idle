@@ -312,6 +312,13 @@ const MIGRATIONS: Record<number, (s: Json) => Json> = {
     // A week already waiting for its result keeps its chance at the prize.
     return { ...s, weekly: { ...w, best: w.best ?? {}, pendingSilver: w.pendingSilver ?? true }, version: 37 };
   },
+  // v38: tidy up: the old workflow board and the First Light date are gone.
+  37: (s) => {
+    const { workflow: _w, ...rest } = s as Json & { workflow?: unknown };
+    const meta = { ...((rest.meta ?? {}) as Json) };
+    delete meta.lastDailyBonus;
+    return { ...rest, meta, version: 38 };
+  },
 };
 
 const DECIMAL_PATHS: [keyof GameState, string][] = [

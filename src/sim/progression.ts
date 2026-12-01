@@ -4,7 +4,6 @@
  */
 import Decimal from 'break_infinity.js';
 import { BOT_ORDER, RETIRED_BOTS, type BotId, type GroundId, type JobId } from '../data/economy';
-import { FEATURES, type FeatureId } from '../data/features';
 import {
   LODGE_LEVELS, MAX_LODGE, PLANS, RUNG_ORDER, RUNGS, SPECIES_DRAW,
   type CounterId, type Draw, type LodgeLevel, type RungEffect, type RungId,
@@ -84,17 +83,7 @@ export function buildLodge(s: GameState, events?: EventSink): boolean {
   return true;
 }
 
-/** Lodge level that opens a feature (guide opens with the first bird). */
-export function featureLodge(id: FeatureId): number {
-  return FEATURES[id].lodge;
-}
-
 // ---------------------------------------------------------------- plans
-
-export function planProgress(s: GameState, bot: BotId): [number, number] {
-  const p = PLANS[bot];
-  return [Math.min(counter(s, p.counter), p.count), p.count];
-}
 
 export function hasPlans(s: GameState, bot: BotId): boolean {
   return !!s.plans[bot];
@@ -116,14 +105,6 @@ export function checkPlans(s: GameState, events?: EventSink): void {
 
 export function hasRung(s: GameState, id: RungId): boolean {
   return !!s.rungs[id];
-}
-
-/** Lodge level reached and the rung below is owned: worth showing. */
-export function rungVisible(s: GameState, id: RungId): boolean {
-  const r = RUNGS[id];
-  if (!r.rig && !hasPlans(s, r.bot)) return false;
-  const below = RUNG_ORDER.map((x) => RUNGS[x]).find((x) => x.bot === r.bot && x.tier === r.tier - 1);
-  return !below || hasRung(s, below.id) || s.lodge >= r.lodge;
 }
 
 /** Every requirement except the price. */

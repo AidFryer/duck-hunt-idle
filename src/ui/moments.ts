@@ -10,7 +10,6 @@ import type { RungId } from '../data/progression';
 import type { FeatureId } from '../data/features';
 
 export type Moment = { kind: 'species'; id: SpeciesId; coins: number; feathers: number } | { kind: 'patch'; id: string } | { kind: 'feature'; id: FeatureId }
-  | { kind: 'daily'; coins: number; feathers: number }
   | { kind: 'lodge'; level: number }
   | { kind: 'plan'; bot: BotId }
   | { kind: 'rung'; id: RungId }
@@ -21,7 +20,7 @@ export type Moment = { kind: 'species'; id: SpeciesId; coins: number; feathers: 
 export const moments = new Store<Moment[]>([]);
 
 /** Big cards that should never wait behind (or be dropped for) small ones. */
-const IMPORTANT: ReadonlySet<Moment['kind']> = new Set(['lodge', 'feature', 'daily', 'volley']);
+const IMPORTANT: ReadonlySet<Moment['kind']> = new Set(['lodge', 'feature', 'volley']);
 
 export function pushMoment(m: Moment): void {
   const q = moments.get();

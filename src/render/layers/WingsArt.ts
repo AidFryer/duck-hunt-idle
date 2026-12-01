@@ -120,6 +120,3 @@ export function drawWingsFront(g: Graphics, wings: Wings): void {
     }
   }
 }
-
-/** Does anything stand out on the water (for the bank and reflections)? */
-export const hasFrontWings = (wings: Wings): boolean => (wings.longPorch ?? 0) > 0 || (wings.kennelHouse ?? 0) > 0;

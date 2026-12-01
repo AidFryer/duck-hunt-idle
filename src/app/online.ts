@@ -118,7 +118,6 @@ export function newSecret(): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-export const nameAvailable = (name: string) => rpc<boolean>('name_available', { p_name: name });
 export const joinGame = (name: string, secret: string) => rpc<string>('join_game', { p_name: name, p_secret: secret });
 export const renamePlayer = (id: string, secret: string, name: string) => rpc<null>('rename_player', { p_id: id, p_secret: secret, p_name: name });
 

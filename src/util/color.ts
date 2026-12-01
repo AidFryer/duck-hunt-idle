@@ -27,10 +27,6 @@ export function shadeColor(c: number, f: number): number {
   return (r << 16) | (g << 8) | b;
 }
 
-export function toCssRgba(c: number, alpha = 1): string {
-  return `rgba(${(c >> 16) & 0xff}, ${(c >> 8) & 0xff}, ${c & 0xff}, ${alpha})`;
-}
-
 /** Perceived luminance 0–1. */
 export function luminance(c: number): number {
   return (0.2126 * ((c >> 16) & 0xff) + 0.7152 * ((c >> 8) & 0xff) + 0.0722 * (c & 0xff)) / 255;

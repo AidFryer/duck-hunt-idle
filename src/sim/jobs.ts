@@ -75,20 +75,6 @@ export function jobRate(state: GameState, job: JobId): number {
   return r;
 }
 
-/** Pick which bot type performs the next action, weighted by contribution. */
-export function pickWorker(state: GameState, job: JobId, roll: number): BotId | null {
-  const total = jobRate(state, job);
-  if (total <= 0) return null;
-  let t = roll * total;
-  for (const bot of BOT_ORDER) {
-    const c = contribution(state, bot, job);
-    if (c <= 0) continue;
-    if (t < c) return bot;
-    t -= c;
-  }
-  return null;
-}
-
 /** Bots of a type in a slot that are free to move (not stuck). */
 export function movable(state: GameState, bot: BotId, slot: Slot): number {
   return slot === 'bench' ? assigned(state, bot, 'bench') : working(state, bot, slot);

@@ -14,7 +14,7 @@ import { NEW_GAME_DAY_TIME } from '../data/dayCycle';
 import { ACRES, STANDS, BOT_ORDER, FOREMAN, JOB_ORDER, START, type BotId, type JobId, type ProblemKind, type Slot, type SpeciesId } from '../data/economy';
 
 /** Bump when the save shape changes, and add a migration in save.ts. */
-export const SAVE_VERSION = 37;
+export const SAVE_VERSION = 38;
 
 /** One flyway's mastery challenges (see data/mastery.ts). */
 export interface FlywayMastery {
@@ -342,11 +342,6 @@ export interface GameState {
     /** Season number the free refund was last used in (-1 = never). */
     respecSeason: number;
   };
-  workflow: {
-    nextId: number;
-    nodes: WorkflowNode[];
-    links: WorkflowLink[];
-  };
   /** Tabs/features unlocked so far → sim time unlocked. Permanent. */
   unlocks: Partial<Record<FeatureId, number>>;
   /** Flocks that left but may circle back (Central Flyway). */
@@ -387,7 +382,6 @@ export interface GameState {
     createdAt: number;
     lastSaved: number;
     /** Local date (YYYY-MM-DD) the First Light gift was last given. */
-    lastDailyBonus: string;
   };
 }
 
@@ -500,7 +494,6 @@ export function createInitialState(seed = 1337, now = 0): GameState {
     flyway: 'mississippi',
     season: { number: 1, coins: new Decimal(0) },
     legacy: { stars: 0, earned: 0, perks: {}, flyways: { mississippi: true }, respecSeason: -1 },
-    workflow: { nextId: 1, nodes: [], links: [] },
     returning: [],
     unlocks: {},
     stats: {
@@ -526,7 +519,7 @@ export function createInitialState(seed = 1337, now = 0): GameState {
       birdsByStage: {},
       seasonsClosed: 0,
     },
-    meta: { createdAt: now, lastSaved: now, lastDailyBonus: '' },
+    meta: { createdAt: now, lastSaved: now },
   };
 }
 

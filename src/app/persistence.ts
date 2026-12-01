@@ -124,14 +124,6 @@ export function saveGame(state: GameState, now = Date.now()): boolean {
   }
 }
 
-export function clearSave(): void {
-  try {
-    localStorage.removeItem(SAVE_KEY);
-  } catch {
-    /* ignore */
-  }
-}
-
 /** Keep a copy of a save that failed to load, so it isn't lost on overwrite. */
 export function backupBrokenSave(raw: string): void {
   try {

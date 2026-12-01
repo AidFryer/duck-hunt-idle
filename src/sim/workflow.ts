@@ -2,10 +2,9 @@ import { legacyFx } from './prestige';
 import { trainingFx } from './training';
 import type { JobId } from '../data/economy';
 import {
-  JOB_NODE_ORDER, REQUIRED_CHAIN, SPECIAL_ORDER, SPECIALS, WORKFLOW,
+  JOB_NODE_ORDER, REQUIRED_CHAIN, SPECIALS, WORKFLOW,
   type JobNode, type NodeKind, type SpecialNode,
 } from '../data/workflows';
-import type { EventSink } from './events';
 import type { GameState, WorkflowLink, WorkflowNode } from './state';
 
 export interface WorkflowEval {
@@ -33,7 +32,6 @@ export interface WorkflowEval {
 const isJob = (k: NodeKind): k is JobNode => (JOB_NODE_ORDER as readonly string[]).includes(k);
 const order = (k: JobNode) => JOB_NODE_ORDER.indexOf(k);
 
-export const linkKey = (l: WorkflowLink) => `${l.from}>${l.to}`;
 
 /** Pure evaluation of a workflow board. */
 export function evaluateWorkflow(nodes: WorkflowNode[], links: WorkflowLink[], mastery = false): WorkflowEval {
@@ -156,69 +154,4 @@ export function workflowEval(state: GameState): WorkflowEval {
     noIce: t.noIce,
     jobSpeed: job,
   };
-}
-
-export function workflowUnlocked(state: GameState): boolean {
-  return state.unlocks.workflows !== undefined || state.lodge >= 4;
-}
-
-export function cardUnlocked(state: GameState, kind: NodeKind): boolean {
-  if (isJob(kind)) return true;
-  const d = SPECIALS[kind];
-  return state.stats.lifetimeCoins.gte(d.unlockCoins) && state.stats.seasonsClosed >= d.unlockSeasons;
-}
-
-/** Cards in the palette, in display order. */
-export const ALL_CARDS: readonly NodeKind[] = [...JOB_NODE_ORDER, ...SPECIAL_ORDER];
-
-// ---------------------------------------------------------------- edits
-
-export function addNode(state: GameState, kind: NodeKind, events?: EventSink): number | null {
-  const w = state.workflow;
-  if (!workflowUnlocked(state) || !cardUnlocked(state, kind)) return null;
-  if (w.nodes.some((n) => n.kind === kind)) return null;
-  const id = w.nextId++;
-  w.nodes.push({ id, kind });
-  events?.push({ type: 'workflowChanged' });
-  return id;
-}
-
-export function removeNode(state: GameState, id: number, events?: EventSink): boolean {
-  const w = state.workflow;
-  const before = w.nodes.length;
-  w.nodes = w.nodes.filter((n) => n.id !== id);
-  w.links = w.links.filter((l) => l.from !== id && l.to !== id);
-  if (w.nodes.length === before) return false;
-  events?.push({ type: 'workflowChanged' });
-  return true;
-}
-
-/** Tie a rope from one card to another (each card has one rope in, one out). */
-export function connect(state: GameState, from: number, to: number, events?: EventSink): boolean {
-  const w = state.workflow;
-  if (from === to) return false;
-  if (!w.nodes.some((n) => n.id === from) || !w.nodes.some((n) => n.id === to)) return false;
-  // No loops: walking forward from `to` must not reach `from`.
-  const next = new Map(w.links.map((l) => [l.from, l.to]));
-  next.delete(from);
-  let cur: number | undefined = to;
-  const seen = new Set<number>();
-  while (cur !== undefined && !seen.has(cur)) {
-    if (cur === from) return false;
-    seen.add(cur);
-    cur = next.get(cur);
-  }
-  w.links = w.links.filter((l) => l.from !== from && l.to !== to);
-  w.links.push({ from, to });
-  events?.push({ type: 'workflowChanged' });
-  return true;
-}
-
-export function cut(state: GameState, from: number, events?: EventSink): boolean {
-  const w = state.workflow;
-  const before = w.links.length;
-  w.links = w.links.filter((l) => l.from !== from);
-  if (w.links.length === before) return false;
-  events?.push({ type: 'workflowChanged' });
-  return true;
 }

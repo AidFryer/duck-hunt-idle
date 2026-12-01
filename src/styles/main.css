@@ -5344,3 +5344,9 @@ img { object-fit: contain; max-width: 100%; }
 .scene-water.is-on { opacity: 0.92; }
 .reduce-motion .scene-water { transition: none; }
 .plot-row__links { display: flex; gap: 12px; flex-wrap: wrap; }
+
+/* Welcome back: the haul, big and warm. */
+.away-haul { display: flex; justify-content: center; gap: 18px; margin: 6px 0 10px; padding: 12px; border-radius: 14px; background: rgba(246, 208, 126, 0.24); box-shadow: 0 0 0 1px rgba(201, 160, 78, 0.4); }
+.away-haul__item { display: flex; align-items: center; gap: 6px; }
+.away-haul__item strong { font-size: 22px; font-variant-numeric: tabular-nums; color: var(--ui-text); }
+.week-board-btn { justify-self: start; display: inline-flex; align-items: center; gap: 6px; }

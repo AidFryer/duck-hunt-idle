@@ -3,9 +3,9 @@ import type { FlywayId } from './flyways';
 
 export const PRESTIGE = {
   /** Season coins needed before a season can close at all. */
-  divisor: 2.4e9,
+  divisor: 1e9,
   /** Stars at that mark; after it, stars = floor(this × sqrt(seasonCoins / divisor)). */
-  starsAtClose: 3,
+  starsAtClose: 2,
   /** Permanent production bonus per star ever earned. */
   bonusPerStar: 0.1,
 } as const;

@@ -29,5 +29,4 @@ export const AVATARS: readonly AvatarDef[] = [
   { id: 'flagger', name: 'Flagger Bot', source: { kind: 'bot', bot: 'flagger' } },
 ];
 
-export const DEFAULT_AVATAR = 'hunter';
 export const NAME_MAX = 18;

@@ -173,7 +173,8 @@ function options(s: GameState): Option[] {
   }
   // Lodge wings, once the Grand Lodge stands.
   if (wingsOpen(s)) {
-    for (const w of WING_ORDER) if (wingLevel(s, w) < WING.maxLevel) opts.push({ price: wingPrice(wingLevel(s, w)), buy: () => buildWing(s, w) });
+    // A player saves up for the next wing level (it's for good).
+    for (const w of WING_ORDER) if (wingLevel(s, w) < WING.maxLevel) opts.push({ price: wingPrice(wingLevel(s, w)), buy: () => buildWing(s, w), first: wingLevel(s, w) < 2 });
   }
   // Crew Schooling: keep a lesson going (real time ≈ sim time here), lowest rank first.
   const now = s.elapsed * 1000;
@@ -281,24 +282,4 @@ export function autoplay(s: GameState, opts: AutoplayOptions): PaceReport {
   r.incomeAtEnd = s.stats.lifetimeCoins.sub(coinsFiveMinAgo).toNumber() / 300;
   void HUNT;
   return r;
-}
-
-export function formatPace(r: PaceReport): string {
-  const m = (t: number | null) => (t === null ? 'not reached' : `${(t / 60).toFixed(1)} min`);
-  const lines = [
-    `First bot:            ${m(r.firstBot)}`,
-    ...r.lodge.slice(2).map((t, i) => `Lodge level ${i + 2}:        ${m(t)}`),
-    `Plans: ${BOT_ORDER.map((id) => `${id} ${m(r.plans[id] ?? null)}`).join(', ')}`,
-    `1K season coins:      ${m(r.coins1k)}`,
-    `10K season coins:     ${m(r.coins10k)}`,
-    `100K season coins:    ${m(r.coins100k)}`,
-    `First Flyway Star:    ${m(r.firstStar)}`,
-    `Birds brought in:     ${r.birds}`,
-    `Bots owned at end:    ${r.bots}`,
-    `Species found:        ${r.species}`,
-    `Income at end:        ${r.incomeAtEnd.toFixed(1)} coins/s`,
-    'Timeline (min: season coins / bots / birds):',
-    ...r.timeline.map((p) => `  ${(p.t / 60).toFixed(0).padStart(4)}: ${Math.round(p.coins).toString().padStart(10)} / ${String(p.bots).padStart(4)} / ${p.birds}`),
-  ];
-  return lines.join('\n');
 }

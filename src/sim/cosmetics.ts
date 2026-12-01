@@ -50,6 +50,3 @@ export function takeOffSkin(s: GameState, slot: SkinSlot): boolean {
   delete s.cosmetics.equipped[slot];
   return true;
 }
-
-/** The worn skin in a spot, if any. */
-export const wornIn = (s: GameState, slot: SkinSlot): SkinId | undefined => s.cosmetics.equipped[slot];

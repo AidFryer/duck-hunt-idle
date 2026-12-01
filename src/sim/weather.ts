@@ -33,7 +33,3 @@ export function stepWeather(state: GameState, events: EventSink): void {
   }
   env.wind = clamp(windAt(state.elapsed, env.seed) + WEATHER[env.weather].wind, 0, 1);
 }
-
-export function weatherDef(state: GameState) {
-  return WEATHER[state.environment.weather];
-}

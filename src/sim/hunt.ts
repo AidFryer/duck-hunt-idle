@@ -6,7 +6,7 @@ import { dogHas, dogSwim } from './training';
 import { DOG_FX } from '../data/training';
 import { GUESTS } from '../data/guests';
 import { carvingFx } from './carvings';
-import { ACRES, BOTS, FIELD_JOBS, GOLDEN, HAND, STANDS, GROUND_ORDER, LEDGER, OUTPOST_JOBS, OUTPOSTS, PIPELINE_JOBS, PROBLEM_RATE, SCOUT, TINKER, BOT_ORDER, type FieldJob, type GroundId, type HuntStage, type JobId, type OutpostJob, type Step } from '../data/economy';
+import { ACRES, FIELD_JOBS, GOLDEN, HAND, STANDS, GROUND_ORDER, LEDGER, OUTPOST_JOBS, OUTPOSTS, PIPELINE_JOBS, PROBLEM_RATE, SCOUT, TINKER, BOT_ORDER, type FieldJob, type GroundId, type HuntStage, type JobId, type OutpostJob, type Step } from '../data/economy';
 import { DISCOVERY, SPECIES, type SpeciesId } from '../data/species';
 import { WEATHER } from '../data/weather';
 import { checkAchievements, checkUnlocks } from './achievements';
@@ -566,9 +566,4 @@ function stepTinkers(state: GameState, dt: number, events: EventSink, rate: numb
     recordJob(state, 'tinker', true);
     events.push({ type: 'botLevel', bot: target, level: state.bots[target].level, by: 'tinker' });
   }
-}
-
-/** Is this bot type's home job one of the hunt stages? (for UI labels) */
-export function homeJob(bot: (typeof BOT_ORDER)[number]): JobId {
-  return BOTS[bot].job;
 }
