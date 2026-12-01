@@ -71,11 +71,11 @@ export function OfflineCard({ notation }: { notation: Notation }) {
           {s.needYou > 0 && <div class="is-hot"><dt>Bots waiting for you</dt><dd>{s.needYou}</dd></div>}
         </dl>
         {s.newSpecies.length > 0 && (
-          <p class="away-card__new">New in the Field Guide: {s.newSpecies.map((id) => SPECIES[id].name).join(', ')}</p>
+          <p class="away-card__new">New in the Field Guide: {shortList(s.newSpecies.map((id) => SPECIES[id].name))}</p>
         )}
         {s.achievements.length > 0 && (
           <p class="away-card__new">
-            Patches earned: {s.achievements.map((id) => ACHIEVEMENTS.find((a) => a.id === id)?.name ?? id).join(', ')}
+            Patches earned: {shortList(s.achievements.map((id) => ACHIEVEMENTS.find((a) => a.id === id)?.name ?? id))}
           </p>
         )}
         <button class="btn btn--primary away-card__ok" onClick={close}>
@@ -84,4 +84,10 @@ export function OfflineCard({ notation }: { notation: Notation }) {
       </div>
     </div>
   );
+}
+
+/** "A, B, C, D and 5 more" (keeps the card short). */
+function shortList(names: string[], show = 4): string {
+  if (names.length <= show) return names.join(', ');
+  return `${names.slice(0, show).join(', ')} and ${names.length - show} more`;
 }

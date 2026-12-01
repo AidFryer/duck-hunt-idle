@@ -35,13 +35,15 @@ describe('balance: weeks of play', () => {
     expect(r.longestGapMin).toBeLessThan(120);
   }, 300_000);
 
-  it.skipIf(!process.env.FULL_BALANCE)('two weeks: the Grand Lodge in about a week, the first star in about two', () => {
+  it.skipIf(!process.env.FULL_BALANCE)('two weeks: the Grand Lodge in about five days, the first star in about a week', () => {
     const r = playWeeks(createInitialState(1, 0), { days: 16, dt: 1 });
     console.log(`\n=== Two weeks ===\n${formatWeeks(r)}\n`);
-    expect(r.lodge[5]!).toBeGreaterThan(5.5);
-    expect(r.lodge[5]!).toBeLessThan(8.5);
-    expect(r.firstStar!).toBeGreaterThan(10);
-    expect(r.firstStar!).toBeLessThan(17);
+    expect(r.lodge[5]!).toBeGreaterThan(4);
+    expect(r.lodge[5]!).toBeLessThan(7);
+    expect(r.firstStar!).toBeGreaterThan(6);
+    expect(r.firstStar!).toBeLessThan(10);
+    // Never a long stretch of play with nothing new.
+    expect(r.longestGapMin).toBeLessThan(200);
   }, 1_800_000);
 
   it('Flyway Stars make the next season quicker', () => {
