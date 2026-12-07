@@ -261,3 +261,39 @@ describe('named days', () => {
     expect(named).toBeLessThan(140);
   });
 });
+
+describe('stars ease off past the soft cap', () => {
+  it('match the old curve up to 100 stars, then grow slower', async () => {
+    const { starBonus } = await import('../src/sim/prestige');
+    expect(starBonus(50)).toBeCloseTo(5);
+    expect(starBonus(100)).toBeCloseTo(10);
+    expect(starBonus(2245)).toBeGreaterThan(100);
+    expect(starBonus(2245)).toBeLessThan(110);
+    expect(starBonus(400)).toBeGreaterThan(starBonus(200));
+  });
+
+  it('a giant season gives hundreds of stars, not thousands, and the next-star price is exact', () => {
+    // The raw curve gives about 2,173 here.
+    const giant = new Decimal(1.18e15);
+    const n = starsFor(giant);
+    expect(n).toBeGreaterThan(400);
+    expect(n).toBeLessThan(500);
+    for (const coins of [PRESTIGE.divisor, 2400 * PRESTIGE.divisor, 2600 * PRESTIGE.divisor, 1.18e15, 4e16]) {
+      const c = new Decimal(coins);
+      const next = coinsForNextStar(c);
+      expect(next.gt(c)).toBe(true);
+      expect(starsFor(next)).toBe(starsFor(c) + 1);
+      expect(starsFor(next.mul(0.999))).toBe(starsFor(c));
+    }
+  });
+
+  it('a save with thousands of stars keeps them all', () => {
+    const s = createInitialState(1);
+    s.legacy.earned = 2245;
+    s.legacy.stars = 300;
+    const back = fromPlain(JSON.parse(serialize(s)).s);
+    expect(back.legacy.earned).toBe(2245);
+    expect(back.legacy.stars).toBe(300);
+    expect(starMultiplier(back)).toBeGreaterThan(100);
+  });
+});

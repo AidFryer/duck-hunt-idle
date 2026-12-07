@@ -7,22 +7,38 @@ import { UPGRADE_ORDER, type UpgradeId } from '../data/upgrades';
 import type { EventSink } from './events';
 import { createAssignments, createInitialState, createJobMetrics, createJobs, type GameState, type PlotState } from './state';
 
-/** Flyway Stars a season's coins are worth. */
+/**
+ * Flyway Stars a season's coins are worth: 2 × √(coins ÷ divisor), and past
+ * the soft cap the count eases off (√ again) so a giant season gives
+ * hundreds of stars, not thousands.
+ */
 export function starsFor(seasonCoins: Decimal): number {
   if (seasonCoins.lt(PRESTIGE.divisor)) return 0;
-  return Math.floor(PRESTIGE.starsAtClose * Math.sqrt(seasonCoins.div(PRESTIGE.divisor).toNumber()) + 1e-9);
+  const raw = PRESTIGE.starsAtClose * Math.sqrt(seasonCoins.div(PRESTIGE.divisor).toNumber());
+  const cap = PRESTIGE.softCap;
+  const eased = raw <= cap ? raw : cap * Math.sqrt(raw / cap);
+  return Math.floor(eased + 1e-9);
 }
 
-/** Coins needed this season for the next star. */
+/** Coins needed this season for the next star (the exact inverse of starsFor). */
 export function coinsForNextStar(seasonCoins: Decimal): Decimal {
   const n = starsFor(seasonCoins) + 1;
-  const k = Math.max(1, n / PRESTIGE.starsAtClose);
+  const cap = PRESTIGE.softCap;
+  const raw = n <= cap ? n : cap * (n / cap) ** 2;
+  const k = Math.max(1, raw / PRESTIGE.starsAtClose);
   return new Decimal(PRESTIGE.divisor).mul(k * k);
+}
+
+/** The coin bonus from a number of stars (+10% each, easing off past the soft cap). */
+export function starBonus(earned: number): number {
+  const cap = PRESTIGE.softCap;
+  if (earned <= cap) return PRESTIGE.bonusPerStar * earned;
+  return PRESTIGE.bonusPerStar * cap * (earned / cap) ** PRESTIGE.softPower;
 }
 
 /** Permanent production multiplier from every star ever earned. */
 export function starMultiplier(state: GameState): number {
-  return 1 + PRESTIGE.bonusPerStar * state.legacy.earned;
+  return 1 + starBonus(state.legacy.earned);
 }
 
 export const hasPerk = (state: GameState, id: PerkId): boolean => (state.legacy.perks[id] ?? 0) > 0;

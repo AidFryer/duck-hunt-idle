@@ -8,6 +8,10 @@ export const PRESTIGE = {
   starsAtClose: 2,
   /** Permanent production bonus per star ever earned. */
   bonusPerStar: 0.1,
+  /** Past this many stars, both the bonus and the stars a season gives ease off. */
+  softCap: 100,
+  /** Past the soft cap the bonus grows as (stars ÷ softCap)^this. */
+  softPower: 0.75,
 } as const;
 
 /** The shared Lodge trunk, plus one branch per flyway. */

@@ -35,7 +35,7 @@ import { WEATHER, type WeatherId } from '../data/weather';
 import { offlineCapSeconds, upgradePrice } from '../sim/upgrades';
 import { FLYWAYS, FLYWAY_ORDER, type FlywayId } from '../data/flyways';
 import { PERK_ORDER, PERKS, PRESTIGE, type PerkId } from '../data/legacy';
-import { branchOpen, canBuyPerk, canRespec, coinsForNextStar, nextFlyway, perkCost, perkMaxRank, perkRank, starsFor, starsInPerks } from '../sim/prestige';
+import { branchOpen, canBuyPerk, canRespec, coinsForNextStar, nextFlyway, perkCost, perkMaxRank, perkRank, starBonus, starsFor, starsInPerks } from '../sim/prestige';
 import { BRANCH_ORDER, type BranchId } from '../data/legacy';
 import { masteryRows } from '../sim/mastery';
 import { workflowEval } from '../sim/workflow';
@@ -585,8 +585,8 @@ function closePreview(state: GameState, starsNow: number): ClosePreview {
   });
   return {
     starsAfter,
-    bonusNow: PRESTIGE.bonusPerStar * state.legacy.earned,
-    bonusAfter: PRESTIGE.bonusPerStar * (state.legacy.earned + starsNow),
+    bonusNow: starBonus(state.legacy.earned),
+    bonusAfter: starBonus(state.legacy.earned + starsNow),
     perks,
     newBirds,
   };
@@ -888,7 +888,7 @@ export function snapshot(state: GameState): HudSnapshot {
     legacy: {
       stars: state.legacy.stars,
       earned: state.legacy.earned,
-      bonus: PRESTIGE.bonusPerStar * state.legacy.earned,
+      bonus: starBonus(state.legacy.earned),
       perks: PERK_ORDER.map((id) => ({
         id,
         owned: perkRank(state, id) > 0,

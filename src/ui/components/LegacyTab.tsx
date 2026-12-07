@@ -174,7 +174,7 @@ function CloseSeasonDialog({ hud, controls, onClose }: { hud: HudSnapshot; contr
               <h4>You keep</h4>
               <ul>
                 <li>Flyway Stars & perks</li>
-                <li>+10% coins & feathers per star</li>
+                <li>+10% coins &amp; feathers per star (easing off after 100)</li>
                 <li>Your lodge and bot plans</li>
                 <li>Carved decoys & the Big Volley</li>
                 <li>Field Guide & patches</li>
